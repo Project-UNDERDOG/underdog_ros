@@ -20,7 +20,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'joint_angle_sender = underdog.joint_angle_sender:main'
+            'joint_angle_sender = underdog.joint_angle_sender:main',
+            'inverse_kinematics = underdog.inverse_kinematics:main'
         ],
     },
 )
