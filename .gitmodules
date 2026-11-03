@@ -1,0 +1,3 @@
+[submodule "src/rosidl_generator_mypy"]
+	path = src/rosidl_generator_mypy
+	url = git@github.com:rospypi/rosidl_generator_mypy.git
