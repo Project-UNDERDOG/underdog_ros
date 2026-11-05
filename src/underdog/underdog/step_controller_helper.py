@@ -4,6 +4,7 @@ Provide the logic for the step controller Node.
 
 import math
 from collections import namedtuple
+from geometry_msgs.msg import Point
 
 class StepControllerHelper():
     """
@@ -72,7 +73,7 @@ class StepControllerHelper():
         assert 0 <= mod_time < 2
 
         # When mod_time is in the range [1, 2):
-        if 1 <= mod_time < 2:
+        if 0 <= mod_time < 1:
             # Warp time so it goes faster when mod_time is closer to 0.5.
             return 2*mod_time - math.sin(2*math.pi*mod_time) * 0.5/math.pi
 
@@ -94,7 +95,7 @@ class StepControllerHelper():
             resulting x, y, & z values by.
         
         Returns:
-            point (tuple[3]<float>): The x, y, & z coordinates of the
+            position (Point): The x, y, & z coordinates of the
             current point on the foot path in meters.
         """
         # Decompose t into the index of a bezier curve and progress on it.
@@ -107,13 +108,12 @@ class StepControllerHelper():
         xy = b[0][0]*nt*nt*nt + b[1][0]*3*nt*nt*t + b[2][0]*3*nt*t*t + b[3][0]*t*t*t
         z = b[0][1]*nt*nt*nt + b[1][1]*3*nt*nt*t + b[2][1]*3*nt*t*t + b[3][1]*t*t*t
 
-        # Scale x, y, & z with their scaling attributes.
-        x_scaled = xy * foot.x_scale
-        y_scaled = xy * foot.y_scale
-        z_scaled = z * foot.z_scale
-
-        # Return a tuple of x, y, & z
-        return (x_scaled, y_scaled, z_scaled)
+        # Scale x, y, & z with their scaling attributes and return.
+        position = Point()
+        position.x = xy * foot.x_scale
+        position.y = xy * foot.y_scale
+        position.z = z * foot.z_scale
+        return position
 
     def trot(self, time):
         """
@@ -138,7 +138,8 @@ class StepControllerHelper():
         br_pos = self.interpolate_bezier(t1, self.feet.br)
         fr_pos = self.interpolate_bezier(t2, self.feet.fr)
 
-        # TODO: Compile them into a foot position set.
+        # Compile them into a foot position set.
+        return (fl_pos, bl_pos, br_pos, fr_pos)
 
     def set_target_vel(self, x_vel, y_vel, angular_vel):
         """
@@ -154,10 +155,10 @@ class StepControllerHelper():
             of the robot in radians per second.
         """
         for foot in self.feet:
-            foot.x_target = (x_vel - foot.y_offset * angular_vel
+            foot.x_target = (x_vel - foot._y_offset * angular_vel
             ) / self._t_scale
 
-            foot.y_target = (y_vel + foot.x_offset * angular_vel
+            foot.y_target = (y_vel + foot._x_offset * angular_vel
             ) / self._t_scale
 
     def increment_velocity(self, dt):
@@ -169,7 +170,7 @@ class StepControllerHelper():
         """
         increment = self._acceleration * dt
         for foot in self.feet:
-            foot.increment(increment)
+            foot.increment_scalars(increment)
 
 
 class FootState():
@@ -240,14 +241,17 @@ class FootState():
             self._x_scale * self._x_scale
         )
 
+    @property
     def x_scale(self):
         """ Get x_scale """
         return self._x_scale
 
+    @property
     def y_scale(self):
         """ Get y_scale """
         return self._y_scale
 
+    @property
     def z_scale(self):
         """ Get z_scale """
         return self._z_scale

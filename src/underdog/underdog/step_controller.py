@@ -4,21 +4,17 @@ from typing import TYPE_CHECKING
 import yaml
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
+from std_msgs.msg import Header
+from geometry_msgs.msg import Twist, Point, PointStamped
 from underdog.step_controller_helper import StepControllerHelper
-
-if TYPE_CHECKING:
-    from msg._foot_position import FootPosition
-    from msg._foot_position_set import FootPositionSet
-else:
-    from underdog.underdog_interfaces.msg import FootPositionSet
+from underdog_interfaces.msg import FootPosition, FootPositionSet
 
 class StepControllerNode(Node):
     """
     Translate the command velocity of the robot to foot positions.
 
     Attributes:
-        last_loop_time (float): The time since
+        last_loop_time (Time): The time since
         the last loop iteration was run in seconds.
     """
     def __init__(self, config):
@@ -37,7 +33,7 @@ class StepControllerNode(Node):
 
         # Publish the foot positions.
         self.foot_position_publisher = self.create_publisher(
-            FootPositionSet, "foot_position_set", 10)
+            PointStamped, "foot_position_set", 10)
 
         # Initialize the helper.
         self.helper = StepControllerHelper(
@@ -48,7 +44,7 @@ class StepControllerNode(Node):
         self.timer = self.create_timer(0.01, self.run_loop)
 
         # Initialize last_loop_time.
-        self.last_loop_time = self.get_clock().now()
+        self.last_loop_time = self.get_clock().now().nanoseconds * 1e-9
 
     def handle_cmd_vel(self, msg: Twist):
         """
@@ -70,11 +66,11 @@ class StepControllerNode(Node):
         each iteration of the Node's loop.
         """
         # Update the helper
-        current_time = self.get_clock().now()
+        current_time = self.get_clock().now().nanoseconds * 1e-9
         dt = current_time - self.last_loop_time
         self.last_loop_time = current_time
-        if dt > 0.015:
-            print(dt)
+        if dt > 0.011:
+            print(f"Warning! Step controller node took {dt} seconds to loop")
         self.helper.increment_velocity(dt)
 
         # Publish the foot positions
@@ -85,20 +81,65 @@ class StepControllerNode(Node):
         Calculate what the current foot positions should be and publish them.
         """
         # Find the current time.
-        time = self.get_clock().now()
+        time = self.get_clock().now().nanoseconds * 1e-9
 
         # Find the foot positions.
-        foot_positions = self.helper.trot(time)
+        fl, bl, br, fr = self.helper.trot(time)
+        foot_positions = PointStamped()
+        foot_positions.point = fl
+        foot_positions.header = Header()
+        foot_positions.header.stamp = self.get_clock().now().to_msg()
+        foot_positions.header.frame_id = 'map'
+        #foot_positions = self.compile_foot_position_set(fl, bl, br, fr)
 
         # Publish the foot positions.
         self.foot_position_publisher.publish(foot_positions)
+
+    def compile_foot_position_set(self, fl_pos, bl_pos, br_pos, fr_pos):
+        """
+        Convert four tuples to FootPositionSet.
+
+        Args:
+            fl_pos (Point): x, y, & z coordinates of the front left foot's position.
+            bl_pos (Point): x, y, & z coordinates of the back left foot's position.
+            br_pos (Point): x, y, & z coordinates of the back right foot's position.
+            fr_pos (Point): x, y, & z coordinates of the front right foot's position.
+        
+        Returns:
+            foot_positions: The same inputted foot positions now as a FootPositionSet.
+        """
+        fl_foot = FootPosition()
+        fl_foot.foot_position = fl_pos
+        fl_foot.header.stamp = self.get_clock().now()
+        fl_foot.leg_id = FootPosition.FRONT_LEFT
+
+        bl_foot = FootPosition()
+        bl_foot.foot_position = bl_pos
+        bl_foot.header.stamp = self.get_clock().now()
+        bl_foot.leg_id = FootPosition.BACK_LEFT
+
+        br_foot = FootPosition()
+        br_foot.foot_position = br_pos
+        br_foot.header.stamp = self.get_clock().now()
+        br_foot.leg_id = FootPosition.BACK_RIGHT
+
+        fr_foot = FootPosition()
+        fr_foot.foot_position = fr_pos
+        fr_foot.header.stamp = self.get_clock().now()
+        fr_foot.leg_id = FootPosition.FRONT_RIGHT
+
+        foot_positions = FootPositionSet()
+        foot_positions.foot_position_list = [
+            fl_foot, bl_foot, br_foot, fr_foot
+        ]
+        return foot_positions
 
 
 def main():
     """
     Run the StepControllerNode.
     """
-    with open("underdog/config/config.yaml", "r", encoding="utf-8") as file:
+    with open("src/underdog/config/config.yaml", "r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
 
     rclpy.init()

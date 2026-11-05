@@ -5,9 +5,9 @@ import rclpy
 from rclpy.node import Node
 import rclpy.time
 
+from underdog.ik_helper import JointLimits, KinematicsHelper, IKSolverError, FootPos
 from underdog_interfaces.msg import FootPositionSet, FootPosition, ServoAngles, ServoAnglesSet, LegAngles, LegAnglesSet
 
-from ik_helper import JointLimits, KinematicsHelper, IKSolverError, FootPos
 
 
 class InverseKinematicsNode(Node):
@@ -48,8 +48,8 @@ class InverseKinematicsNode(Node):
         if leg_angle_set is not None:
             self.publish_leg_angles(leg_angle_set)
             servo_angle_set = self.convert_to_servo(leg_angle_set)
-        if servo_angle_set is not None:
-            self.publish_servo_angles(servo_angle_set)
+            if servo_angle_set is not None:
+                self.publish_servo_angles(servo_angle_set)
 
     def calculate_leg_angles(self, msg: FootPositionSet):
         leg_angles_set = LegAnglesSet()
