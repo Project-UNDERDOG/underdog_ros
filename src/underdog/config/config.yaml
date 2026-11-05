@@ -1,6 +1,23 @@
 t_scale:
 - 1.0
 
+acceleration:
+- 0.1
+
+offsets: !!python/tuple
+-
+  - 0.2
+  - 0.1
+-
+  - -0.2
+  - 0.1
+-
+  - -0.2
+  - -0.1
+-
+  - 0.2
+  - -0.1
+
 path: !!python/tuple
 -
   -

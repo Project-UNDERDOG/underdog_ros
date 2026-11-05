@@ -3,48 +3,57 @@ Provide the logic for the step controller Node.
 """
 
 import math
+from collections import namedtuple
 
 class StepControllerHelper():
     """
     Attributes:
-        x_scale (float): The amount the foot path is scaled in the x direction.
-        y_scale (float): The amount the foot path is scaled in the y direction.
-        z_scale (float): The amount the foot path is scaled in the z direction.
-        t_scale (float): The amount the speed of the foot path is scaled by.
-
-        path (tuple[3]<tuple[4]<tuple[2]>>):
+        _t_scale (float): The amount the speed of the foot path is scaled by.
+        feet (QuadFootSet<FootState>): The state of each foot.
+        _path (tuple[3]<tuple[4]<tuple[2]<float>>>):
             The x=y and z coordinates of the three cubic bezier curves,
             in meters, that represent the path each foot traces out
             if the scaling attributes are all one.
+        _acceleration (float): The speed at which scalars can be changed by
+        measured in meters per second per second.
     """
-    def __init__(self, t_scale, path):
+    QuadFootSet = namedtuple("QuadFootSet", ["fl", "bl", "br", "fr"])
+
+    def __init__(self, t_scale, path, acceleration, offsets):
         """
         Initialize the attributes.
 
         Args:
             t_scale (float): The amount the speed of the foot path is scaled by.
-
-            path (tuple[3]<tuple[4]<tuple[2]>>):
+            path (tuple[3]<tuple[4]<tuple[2]<float>>>):
                 The x=y and z coordinates of the three cubic bezier curves,
                 in meters, that represent the path each foot traces out
                 if the scaling attributes are all one.
+            acceleration (float): The speed at which foot trajectory scalars
+            can be changed by, measured in meters per second per second.
+            offsets (tuple[4]<tuple[2]<float>>):
+                The x & y offsets from each foot to the center of rotation
+                of the robot, measured in meters.
         """
-        # Initialize the scaling attributes.
-        self.x_scale = 0.0
-        self.y_scale = 0.0
-        self.z_scale = 0.0
-        self.t_scale = t_scale
+        self._t_scale = t_scale
+        self.feet = self.QuadFootSet(
+            FootState(offsets[0][0], offsets[0][1]),
+            FootState(offsets[1][0], offsets[1][1]),
+            FootState(offsets[2][0], offsets[2][1]),
+            FootState(offsets[3][0], offsets[3][1])
+        )
+        self._path = path
+        self._acceleration = acceleration
 
-        # Initialize the unscaled foot path.
-        self.path = path
-
-    def bezier_progress(self, time):
+    def get_progress(self, time, offset):
         """
         Loop and warp time so it can be used to progress
         along a spline defined by three bezier curves.
 
         Args:
             time (float): The current time in seconds.
+            offset (float): The amount to offset the step by in time,
+            1 for the step/stride time, 0.5 for half of it, etc.
         
         Returns:
             A float in the range [0, 3) representing how far along
@@ -52,11 +61,14 @@ class StepControllerHelper():
             where [0, 1) is on the first bezier curve,
             [1, 2) is on the second, and [2, 3) is on the third.
         """
-        # Scale time with self.t_scale
-        scaled_time = time * self.t_scale
+        # Scale time with self._t_scale
+        scaled_time = time * self._t_scale
+
+        # Offset time
+        offset_time = scaled_time + offset
 
         # Loop the time to the range [0, 2)
-        mod_time = scaled_time % 2
+        mod_time = offset_time % 2
         assert 0 <= mod_time < 2
 
         # When mod_time is in the range [1, 2):
@@ -68,7 +80,7 @@ class StepControllerHelper():
         # warp time linearly but make it continuous at mod_time = 1.
         return mod_time + 1
 
-    def interpolate_on_path(self, t):
+    def interpolate_bezier(self, t, foot):
         """
         Find the point on the foot path spline that
         corresponds to the current progress along it.
@@ -78,6 +90,8 @@ class StepControllerHelper():
             the spline the current foot position should be,
             where [0, 1) is on the first bezier curve,
             [1, 2) is on the second, and [2, 3) is on the third.
+            foot (FootState): The amount to scale the
+            resulting x, y, & z values by.
         
         Returns:
             point (tuple[3]<float>): The x, y, & z coordinates of the
@@ -87,16 +101,153 @@ class StepControllerHelper():
         index = int(t)
         t = t - index
         nt = 1 - t # Negative t, goes from 1 to 0 with time instead of 0 to 1.
-        b = self.path[index] # The bezier curve.
+        b = self._path[index] # The bezier curve.
 
         # Find the x=y and z on that bezier curve at t
         xy = b[0][0]*nt*nt*nt + b[1][0]*3*nt*nt*t + b[2][0]*3*nt*t*t + b[3][0]*t*t*t
         z = b[0][1]*nt*nt*nt + b[1][1]*3*nt*nt*t + b[2][1]*3*nt*t*t + b[3][1]*t*t*t
 
         # Scale x, y, & z with their scaling attributes.
-        x_scaled = xy * self.x_scale
-        y_scaled = xy * self.y_scale
-        z_scaled = z * self.z_scale
+        x_scaled = xy * foot.x_scale
+        y_scaled = xy * foot.y_scale
+        z_scaled = z * foot.z_scale
 
         # Return a tuple of x, y, & z
         return (x_scaled, y_scaled, z_scaled)
+
+    def trot(self, time):
+        """
+        Calculate the foot positions based on time for a trotting gait
+        where the front left & back right are stepping when
+        the front right and back left are striding and vise versa.
+
+        Args:
+            time (float): The current time in seconds.
+        
+        Returns:
+            foot_positions (FootPositionSet): The positions
+            that the feet should be in in 3D space.
+        """
+        # Get the progress of each foot.
+        t1 = self.get_progress(time, 0)
+        t2 = self.get_progress(time, 1)
+
+        # Calculate the position of each foot.
+        fl_pos = self.interpolate_bezier(t1, self.feet.fl)
+        bl_pos = self.interpolate_bezier(t2, self.feet.bl)
+        br_pos = self.interpolate_bezier(t1, self.feet.br)
+        fr_pos = self.interpolate_bezier(t2, self.feet.fr)
+
+        # TODO: Compile them into a foot position set.
+
+    def set_target_vel(self, x_vel, y_vel, angular_vel):
+        """
+        Update the target velocities of each foot
+        to match a new robot target velocity.
+
+        Args:
+            x_vel (float): The target velocity of the robot
+            in the x direction in meters per second.
+            y_vel (float): The target velocity of the robot
+            in the y direction in meters per second.
+            angular_vel (float): The target angular velocity
+            of the robot in radians per second.
+        """
+        for foot in self.feet:
+            foot.x_target = (x_vel - foot.y_offset * angular_vel
+            ) / self._t_scale
+
+            foot.y_target = (y_vel + foot.x_offset * angular_vel
+            ) / self._t_scale
+
+    def increment_velocity(self, dt):
+        """
+        Move the foot scalars closer to matching their target velocities.
+
+        Args:
+            dt: The amount of time since the last increment.
+        """
+        increment = self._acceleration * dt
+        for foot in self.feet:
+            foot.increment(increment)
+
+
+class FootState():
+    """
+    Store the scaling attributes of the path for a foot.
+
+    Attributes:
+        _x_scale (float): The amount the foot path is scaled in the x direction.
+        _y_scale (float): The amount the foot path is scaled in the y direction.
+        _z_scale (float): The amount the foot path is scaled in the z direction.
+        x_target (float): The target value for x_scale.
+        y_target (float): The target value for y_scale.
+        _x_offset (float): The distance from the robot's center of rotation to
+        the foot's center of oscillation in the x direction.
+        _y_offset (float): The distance from the robot's center of rotation to
+        the foot's center of oscillation in the y direction.
+    """
+    def __init__(self, x_offset, y_offset):
+        """
+        Initialize the attributes.
+
+        Args:
+            x_offset (float): The distance from the robot's center of rotation to
+            the foot's center of oscillation in the x direction.
+            y_offset (float): The distance from the robot's center of rotation to
+            the foot's center of oscillation in the y direction.
+        """
+        self._x_scale = 0.0
+        self._y_scale = 0.0
+        self._z_scale = 0.0
+        self.x_target = 0.0
+        self.y_target = 0.0
+        self._x_offset = x_offset
+        self._y_offset = y_offset
+
+    def increment_scalars(self, increment):
+        """
+        Move the scalars towards target values by an increment.
+
+        Args:
+            increment (float): The maximum amount to change each value by.
+        """
+        # For the x & y scaling attributes:
+            # Calculate the difference between the current value and target value.
+
+            # If the absolute value of that difference is less than the max increment:
+                # Set the value to the target value.
+
+            # Otherwise move the value towards the target value by the increment
+
+        # For x_scale:
+        x_diff = self.x_target - self._x_scale
+        if abs(x_diff) < increment:
+            self._x_scale = self.x_target
+        else:
+            self._x_scale += math.copysign(increment, x_diff)
+
+        # For y_scale:
+        y_diff = self.y_target - self._y_scale
+        if abs(y_diff) < increment:
+            self._y_scale = self.y_target
+        else:
+            self._y_scale += math.copysign(increment, y_diff)
+
+        # Set z_scale to be the half the length of the step.
+        self._z_scale = math.sqrt(
+            self._y_scale * self._y_scale +
+            self._x_scale * self._x_scale
+        )
+
+    def x_scale(self):
+        """ Get x_scale """
+        return self._x_scale
+
+    def y_scale(self):
+        """ Get y_scale """
+        return self._y_scale
+
+    def z_scale(self):
+        """ Get z_scale """
+        return self._z_scale
