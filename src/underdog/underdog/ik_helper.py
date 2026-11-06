@@ -1,9 +1,6 @@
 from math import acos, asin, atan, cos, sin, sqrt, pi
 from typing import List, NamedTuple
 
-from cv2 import LINE_4
-import fontTools
-
 class LegState(NamedTuple):
     theta_1: float
     theta_2: float
