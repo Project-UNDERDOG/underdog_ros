@@ -24,9 +24,10 @@ class TestStepControllerHelper():
         Plot the bezier progress over time.
         """
         dt = 0.04
+        points = 100
         plt.figure()
         self.create_helper()
-        for i in range(100):
+        for i in range(points):
             plt.plot(i * dt, self.helper.get_progress(i * dt, 0), "*")
 
         plt.show()
@@ -35,16 +36,22 @@ class TestStepControllerHelper():
         """
         Plot the foot position over time.
         """
-        dt = 0.02
-        plt.figure()
+        dt = 0.01
+        points = 1000
         self.create_helper()
         self.helper.set_target_vel(1, 0, 0)
-        for i in range(100):
+        xs = []
+        zs = []
+        for i in range(points):
             self.helper.increment_velocity(dt)
-            t = self.helper.get_progress(i * dt, 0)
-            pos, _, _, _ = self.helper.trot(t)
-            plt.plot(pos.x, pos.z, "*")
-
+            pos, _, _, _ = self.helper.trot(i * dt)
+            xs.append(pos.x)
+            zs.append(pos.z)
+            
+        plt.figure()
+        plt.plot(xs, zs)
+        plt.plot(xs[::5], zs[::5], '*')
+        plt.title(f"{dt * points} seconds")
         plt.show()
 
 #TestStepControllerHelper().test_graph_time_warp()
