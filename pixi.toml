@@ -30,6 +30,10 @@ cmake = "<4"
 ninja = ">=1.13.2,<2"
 python = ">=3.11.17,<3.12"
 empy = "3.3.4.*"
+pyserial = ">=3.5,<4"
 
 [activation]
 scripts = ["install/setup.sh"]
+
+[pypi-dependencies]
+cobs = ">=1.2.2, <2"

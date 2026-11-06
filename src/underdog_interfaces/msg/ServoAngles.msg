@@ -1,8 +1,8 @@
 std_msgs/Header header
 int8 leg_id 0
-int8 hip_servo_angle
-int8 thigh_servo_angle
-int8 calf_servo_angle
+float32 hip_servo_angle
+float32 thigh_servo_angle
+float32 calf_servo_angle
 
 #Contstants
 int8 FRONT_LEFT=1
