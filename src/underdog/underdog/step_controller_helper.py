@@ -11,7 +11,7 @@ class StepControllerHelper():
     Attributes:
         _t_scale (float): The amount the speed of the foot path is scaled by.
         feet (QuadFootSet<FootState>): The state of each foot.
-        _path (tuple[3]<tuple[4]<tuple[2]<float>>>):
+        _path (list[3]<list[4]<list[2]<float>>>):
             The x=y and z coordinates of the three cubic bezier curves,
             in meters, that represent the path each foot traces out
             if the scaling attributes are all one.
@@ -20,28 +20,35 @@ class StepControllerHelper():
     """
     QuadFootSet = namedtuple("QuadFootSet", ["fl", "bl", "br", "fr"])
 
-    def __init__(self, t_scale, path, acceleration, offsets):
+    def __init__(self, t_scale, path, acceleration, offsets, limits, path_sizes):
         """
         Initialize the attributes.
 
         Args:
             t_scale (float): The amount the speed of the foot path is scaled by.
-            path (tuple[3]<tuple[4]<tuple[2]<float>>>):
+            path (list[3]<list[4]<list[2]<float>>>):
                 The x=y and z coordinates of the three cubic bezier curves,
                 in meters, that represent the path each foot traces out
                 if the scaling attributes are all one.
             acceleration (float): The speed at which foot trajectory scalars
             can be changed by, measured in meters per second per second.
-            offsets (tuple[4]<tuple[2]<float>>):
+            offsets (list[4]<list[2]<float>>):
                 The x & y offsets from each foot to the center of rotation
                 of the robot, measured in meters.
+            limits (list[3]<float>): The x, y, & z scale limits for each foot in meters.
+            path_sizes (list[2]<float>): The x=y & z extrema of the path, max(abs(value)).
         """
+        scale_limits = (
+            limits[0] / path_sizes[0],
+            limits[1] / path_sizes[0],
+            limits[2] / path_sizes[1]
+        )
         self._t_scale = t_scale
         self.feet = self.QuadFootSet(
-            FootState(offsets[0][0], offsets[0][1]),
-            FootState(offsets[1][0], offsets[1][1]),
-            FootState(offsets[2][0], offsets[2][1]),
-            FootState(offsets[3][0], offsets[3][1])
+            FootState(offsets[0], scale_limits),
+            FootState(offsets[1], scale_limits),
+            FootState(offsets[2], scale_limits),
+            FootState(offsets[3], scale_limits)
         )
         self._path = path
         self._acceleration = acceleration
@@ -155,10 +162,10 @@ class StepControllerHelper():
             of the robot in radians per second.
         """
         for foot in self.feet:
-            foot.x_target = (x_vel - foot._y_offset * angular_vel
+            foot.x_target = (x_vel - foot.y_offset * angular_vel
             ) / self._t_scale
 
-            foot.y_target = (y_vel + foot._x_offset * angular_vel
+            foot.y_target = (y_vel + foot.x_offset * angular_vel
             ) / self._t_scale
 
     def increment_velocity(self, dt):
@@ -187,24 +194,29 @@ class FootState():
         the foot's center of oscillation in the x direction.
         _y_offset (float): The distance from the robot's center of rotation to
         the foot's center of oscillation in the y direction.
+        _x_limit (float): The maximum value of x_scale.
+        _y_limit (float): The maximum value of y_scale.
+        _z_limit (float): The maximum value of z_scale.
     """
-    def __init__(self, x_offset, y_offset):
+    def __init__(self, offsets, limits):
         """
         Initialize the attributes.
 
         Args:
-            x_offset (float): The distance from the robot's center of rotation to
-            the foot's center of oscillation in the x direction.
-            y_offset (float): The distance from the robot's center of rotation to
-            the foot's center of oscillation in the y direction.
+            offsets (list[2]<float>): The distance from the robot's center of rotation to
+            the foot's center of oscillation in the x & y directions.
+            limits (tuple[3]<float>): The maximum value of x, y, & z scale.
         """
         self._x_scale = 0.0
         self._y_scale = 0.0
         self._z_scale = 0.0
         self.x_target = 0.0
         self.y_target = 0.0
-        self._x_offset = x_offset
-        self._y_offset = y_offset
+        self._x_offset = offsets[0]
+        self._y_offset = offsets[1]
+        self._x_limit = limits[0]
+        self._y_limit = limits[1]
+        self._z_limit = limits[2]
 
     def increment_scalars(self, increment):
         """
@@ -241,6 +253,14 @@ class FootState():
             self._x_scale * self._x_scale
         )
 
+        # Limit the scalars to their maximums.
+        if abs(self._x_scale > self._x_limit):
+            self._x_scale = math.copysign(self._x_limit, self._x_scale)
+        if abs(self._y_scale > self._y_limit):
+            self._y_scale = math.copysign(self._y_limit, self._y_scale)
+        if abs(self._z_scale > self._z_limit):
+            self._z_scale = math.copysign(self._z_limit, self._z_scale)
+
     @property
     def x_scale(self):
         """ Get x_scale """
@@ -255,3 +275,13 @@ class FootState():
     def z_scale(self):
         """ Get z_scale """
         return self._z_scale
+
+    @property
+    def x_offset(self):
+        """ Get x_offset """
+        return self._x_offset
+
+    @property
+    def y_offset(self):
+        """ Get y_offset """
+        return self._y_offset
