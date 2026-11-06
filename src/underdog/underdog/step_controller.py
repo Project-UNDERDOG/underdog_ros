@@ -1,6 +1,5 @@
 """ Control the position of each foot. """
 
-from typing import TYPE_CHECKING
 import yaml
 import rclpy
 from rclpy.node import Node
@@ -8,6 +7,7 @@ from std_msgs.msg import Header
 from geometry_msgs.msg import Twist, Point, PointStamped
 from underdog.step_controller_helper import StepControllerHelper
 from underdog_interfaces.msg import FootPosition, FootPositionSet
+from ament_index_python.packages import get_package_share_directory
 
 class StepControllerNode(Node):
     """
@@ -33,7 +33,7 @@ class StepControllerNode(Node):
 
         # Publish the foot positions.
         self.foot_position_publisher = self.create_publisher(
-            PointStamped, "foot_position_set", 10)
+            FootPositionSet, "foot_position_set", 10)
 
         # Initialize the helper.
         self.helper = StepControllerHelper(
@@ -69,8 +69,8 @@ class StepControllerNode(Node):
         current_time = self.get_clock().now().nanoseconds * 1e-9
         dt = current_time - self.last_loop_time
         self.last_loop_time = current_time
-        if dt > 0.011:
-            print(f"Warning! Step controller node took {dt} seconds to loop")
+        if dt > 0.014:
+            self.get_logger().warn(f"Warning! Step controller node took {dt} seconds to loop")
         self.helper.increment_velocity(dt)
 
         # Publish the foot positions
@@ -85,12 +85,7 @@ class StepControllerNode(Node):
 
         # Find the foot positions.
         fl, bl, br, fr = self.helper.trot(time)
-        foot_positions = PointStamped()
-        foot_positions.point = fl
-        foot_positions.header = Header()
-        foot_positions.header.stamp = self.get_clock().now().to_msg()
-        foot_positions.header.frame_id = 'map'
-        #foot_positions = self.compile_foot_position_set(fl, bl, br, fr)
+        foot_positions = self.compile_foot_position_set(fl, bl, br, fr)
 
         # Publish the foot positions.
         self.foot_position_publisher.publish(foot_positions)
@@ -110,22 +105,22 @@ class StepControllerNode(Node):
         """
         fl_foot = FootPosition()
         fl_foot.foot_position = fl_pos
-        fl_foot.header.stamp = self.get_clock().now()
+        fl_foot.header.stamp = self.get_clock().now().to_msg()
         fl_foot.leg_id = FootPosition.FRONT_LEFT
 
         bl_foot = FootPosition()
         bl_foot.foot_position = bl_pos
-        bl_foot.header.stamp = self.get_clock().now()
+        bl_foot.header.stamp = self.get_clock().now().to_msg()
         bl_foot.leg_id = FootPosition.BACK_LEFT
 
         br_foot = FootPosition()
         br_foot.foot_position = br_pos
-        br_foot.header.stamp = self.get_clock().now()
+        br_foot.header.stamp = self.get_clock().now().to_msg()
         br_foot.leg_id = FootPosition.BACK_RIGHT
 
         fr_foot = FootPosition()
         fr_foot.foot_position = fr_pos
-        fr_foot.header.stamp = self.get_clock().now()
+        fr_foot.header.stamp = self.get_clock().now().to_msg()
         fr_foot.leg_id = FootPosition.FRONT_RIGHT
 
         foot_positions = FootPositionSet()
@@ -139,7 +134,10 @@ def main():
     """
     Run the StepControllerNode.
     """
-    with open("src/underdog/config/config.yaml", "r", encoding="utf-8") as file:
+    share_dir = get_package_share_directory('underdog')
+    path = share_dir + '/config/config.yaml'
+
+    with open(path, "r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
 
     rclpy.init()

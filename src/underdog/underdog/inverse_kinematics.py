@@ -63,7 +63,7 @@ class InverseKinematicsNode(Node):
                 return None
 
             leg_angle = LegAngles()
-            leg_angle.header.stamp = self.get_clock().now()
+            leg_angle.header.stamp = foot.header.stamp
             leg_angle.leg_id = foot.leg_id
 
             leg_angle.theta_1 = angles.theta_1
