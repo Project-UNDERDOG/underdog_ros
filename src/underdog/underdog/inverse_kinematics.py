@@ -1,9 +1,11 @@
 from typing import List
 
+from ament_index_python import get_package_share_directory
 from numpy import rad2deg
 import rclpy
 from rclpy.node import Node
 import rclpy.time
+import yaml
 
 from underdog.ik_helper import JointLimits, KinematicsHelper, IKSolverError, FootPos
 from underdog_interfaces.msg import FootPositionSet, FootPosition, ServoAngles, ServoAnglesSet, LegAngles, LegAnglesSet
@@ -11,7 +13,7 @@ from underdog_interfaces.msg import FootPositionSet, FootPosition, ServoAngles, 
 
 
 class InverseKinematicsNode(Node):
-    def __init__(self):
+    def __init__(self, config: dict):
         super().__init__("inverse_kinematics_node")
 
         # TODO: set qos profile
@@ -19,28 +21,30 @@ class InverseKinematicsNode(Node):
         self.servo_angle_publisher = self.create_publisher(ServoAnglesSet, "servo_angles_set", 10)
         self.leg_angle_publisher = self.create_publisher(LegAnglesSet, "leg_angles_set", 10)
 
-        L1 = 0.02 # TODO convert to yaml
-        L2 = 0.1
-        L3 = 0.1
-        L4 = 0.04
-        tol = 0.03
-        limits = JointLimits(-30, 30, -30, 30, -30, 30)
+        print(config)
+
+        L1 = config["L1"]
+        L2 = config["L2"]
+        L3 = config["L3"]
+        L4 = config["L4"]
+        tol = config["solve_tol"]
+        limits = JointLimits(*config["limits"])
         self.ik_helper = KinematicsHelper(L1, L2, L3, L4, tol, limits)
 
-        self.hip_hight = 0.2
+        self.hip_height = config["hip_height"]
 
         self.servo_centers = {
-            ServoAngles.FRONT_LEFT: [0, 0, 0], 
-            ServoAngles.BACK_LEFT: [0, 0, 0],
-            ServoAngles.BACK_RIGHT: [0, 0, 0],
-            ServoAngles.FRONT_RIGHT: [0, 0, 0]
+            ServoAngles.FRONT_LEFT: config["servo_centers"]["FL"], 
+            ServoAngles.BACK_LEFT: config["servo_centers"]["BL"],
+            ServoAngles.BACK_RIGHT: config["servo_centers"]["BR"],
+            ServoAngles.FRONT_RIGHT: config["servo_centers"]["FR"]
             }
 
         self.servo_limits = {
-            ServoAngles.FRONT_LEFT: [(0, 180), (75, 180), (90, 180)], 
-            ServoAngles.BACK_LEFT: [(0, 180), (75, 180), (90, 180)],
-            ServoAngles.BACK_RIGHT: [(0, 180), (75, 180), (90, 180)],
-            ServoAngles.FRONT_RIGHT: [(0, 180), (75, 180), (90, 180)]
+            ServoAngles.FRONT_LEFT: config["servo_limits"]["FL"], 
+            ServoAngles.BACK_LEFT: config["servo_limits"]["BL"], 
+            ServoAngles.BACK_RIGHT: config["servo_limits"]["BR"], 
+            ServoAngles.FRONT_RIGHT: config["servo_limits"]["FR"]
         }
 
     def handel_foot_positions(self, msg: FootPositionSet):
@@ -114,7 +118,7 @@ class InverseKinematicsNode(Node):
 
     def convert_to_hip_frame(self, fp: FootPosition):
         x = fp.foot_position.x
-        y = self.hip_hight - fp.foot_position.y
+        y = self.hip_height - fp.foot_position.y
         z = fp.foot_position.z
         return FootPos(x=x, y=y, z=z)
 
@@ -125,8 +129,16 @@ class InverseKinematicsNode(Node):
         self.servo_angle_publisher.publish(servo_angle_list)
 
 def main():
+
+    share_dir = get_package_share_directory('underdog')
+    path = share_dir + '/config/ik_config.yaml'
+
+    with open(path, "r", encoding="utf-8") as file:
+        config = yaml.safe_load(file)
+
     rclpy.init()
-    ik_node = InverseKinematicsNode()
+
+    ik_node = InverseKinematicsNode(config)
 
     rclpy.spin(ik_node)
 

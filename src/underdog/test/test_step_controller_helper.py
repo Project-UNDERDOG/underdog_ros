@@ -4,6 +4,7 @@ import yaml
 from underdog.step_controller_helper import StepControllerHelper
 import pytest
 import matplotlib.pyplot as plt
+from ament_index_python.packages import get_package_share_directory
 
 class TestStepControllerHelper():
     """
@@ -13,10 +14,20 @@ class TestStepControllerHelper():
         """
         Initialize a StepControllerHelper
         """
-        with open("src/underdog/config/config.yaml", "r", encoding="utf-8") as file:
-            config = yaml.safe_load(file)
+        share_dir = get_package_share_directory('underdog')
+        gait_path = share_dir + '/config/gait_config.yaml'
+        mechanical_path = share_dir + '/config/mechanical_config.yaml'
+
+        with open(gait_path, "r", encoding="utf-8") as file:
+            gait_params = yaml.safe_load(file)
+
+        with open(mechanical_path, "r", encoding="utf-8") as file:
+            physical_constants = yaml.safe_load(file)
+
         self.helper = StepControllerHelper(
-            config["t_scale"], config["path"], config["acceleration"], config["offsets"]
+            gait_params["t_scale"], gait_params["path"], gait_params["acceleration"],
+            physical_constants["cor_offsets"], physical_constants["gait_limits"],
+            gait_params["gait_size"]
         )
 
     def test_graph_time_warp(self):
@@ -47,10 +58,10 @@ class TestStepControllerHelper():
             pos, _, _, _ = self.helper.trot(i * dt)
             xs.append(pos.x)
             zs.append(pos.z)
-            
+
         plt.figure()
         plt.plot(xs, zs)
-        plt.plot(xs[::5], zs[::5], '*')
+        plt.plot(xs[::7], zs[::7], '*')
         plt.title(f"{dt * points} seconds")
         plt.show()
 

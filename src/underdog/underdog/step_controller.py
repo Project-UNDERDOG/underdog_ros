@@ -17,12 +17,13 @@ class StepControllerNode(Node):
         last_loop_time (Time): The time since
         the last loop iteration was run in seconds.
     """
-    def __init__(self, config):
+    def __init__(self, gait_params, physical_constants):
         """
         Initialize the Node, subscriber, publisher, helper, timer, and last_loop_time.
 
         Args:
-            config (dict): The attributes of the helper.
+            gait_params (dict): The parameters for the gait planning.
+            physical_constants (dict): The 
         """
         # Initialize the Node.
         super().__init__("step_controller_node")
@@ -37,7 +38,9 @@ class StepControllerNode(Node):
 
         # Initialize the helper.
         self.helper = StepControllerHelper(
-            config["t_scale"], config["path"], config["acceleration"], config["offsets"]
+            gait_params["t_scale"], gait_params["path"], gait_params["acceleration"],
+            physical_constants["cor_offsets"], physical_constants["gait_limits"],
+            gait_params["gait_size"]
         )
 
         # Create the timer.
@@ -135,13 +138,17 @@ def main():
     Run the StepControllerNode.
     """
     share_dir = get_package_share_directory('underdog')
-    path = share_dir + '/config/config.yaml'
+    gait_path = share_dir + '/config/gait_config.yaml'
+    mechanical_path = share_dir + '/config/mechanical_config.yaml'
 
-    with open(path, "r", encoding="utf-8") as file:
-        config = yaml.safe_load(file)
+    with open(gait_path, "r", encoding="utf-8") as file:
+        gait_params = yaml.safe_load(file)
+
+    with open(mechanical_path, "r", encoding="utf-8") as file:
+        physical_constants = yaml.safe_load(file)
 
     rclpy.init()
-    step_controller_node = StepControllerNode(config)
+    step_controller_node = StepControllerNode(gait_params, physical_constants)
 
     rclpy.spin(step_controller_node)
 
