@@ -81,12 +81,12 @@ class KinematicsHelper:
             potential_t1_n = phi - alpha + k*pi
             t = potential_t1_p
             if t > self.theta_1_min and t < self.theta_1_max:
-                possible_t1[t1_i] = t
+                possible_t1.append(t)
                 t1_i += 1
             
             t = potential_t1_n
             if t > self.theta_1_min and t < self.theta_1_max:
-                possible_t1[t1_i] = t
+                possible_t1.append(t)
                 t1_i += 1
         
 
@@ -99,7 +99,6 @@ class KinematicsHelper:
         if -t3 < self.theta_3_max and -t3 > self.theta_3_min:
             t3_n = -t3
             t3_n_exist = True
-        
         
         # Find theta_2
         if t3_p_exist:
@@ -115,13 +114,13 @@ class KinematicsHelper:
                 t = potential_t2_p
 
                 if t > self.theta_2_min and t < self.theta_2_max:
-                    possible_t2_p[t2_p_i] = t
+                    possible_t2_p.append(t)
                     t2_p_i += 1
                 
                 t = potential_t2_n
 
                 if t > self.theta_2_min and t < self.theta_2_max:
-                    possible_t2_p[t2_p_i] = t
+                    possible_t2_p.append(t)
                     t2_p_i += 1     
         
 
@@ -139,13 +138,13 @@ class KinematicsHelper:
                 t = potential_t2_p
 
                 if t > self.theta_2_min and t < self.theta_2_max:
-                    possible_t2_n[t2_n_i] = t
+                    possible_t2_n.append(t)
                     t2_n_i += 1
                 
                 t = potential_t2_n
 
                 if t > self.theta_2_min and t < self.theta_2_max:
-                    possible_t2_n[t2_n_i] = t
+                    possible_t2_n.append(t)
                     t2_n_i += 1
                 
 

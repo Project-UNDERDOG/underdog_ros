@@ -1,10 +1,9 @@
 from typing import List
 
 from ament_index_python import get_package_share_directory
-from numpy import rad2deg
+from numpy import deg2rad, rad2deg
 import rclpy
 from rclpy.node import Node
-import rclpy.time
 import yaml
 
 from underdog.ik_helper import JointLimits, KinematicsHelper, IKSolverError, FootPos
@@ -23,13 +22,13 @@ class InverseKinematicsNode(Node):
 
         print(config)
 
-        L1 = config["L1"]
-        L2 = config["L2"]
-        L3 = config["L3"]
-        L4 = config["L4"]
+        self.L1 = config["L1"]
+        self.L2 = config["L2"]
+        self.L3 = config["L3"]
+        self.L4 = config["L4"]
         tol = config["solve_tol"]
-        limits = JointLimits(*config["limits"])
-        self.ik_helper = KinematicsHelper(L1, L2, L3, L4, tol, limits)
+        limits = JointLimits(*deg2rad(config["limits"]))
+        self.ik_helper = KinematicsHelper(self.L1, self.L2, self.L3, self.L4, tol, limits)
 
         self.hip_height = config["hip_height"]
 
@@ -59,7 +58,7 @@ class InverseKinematicsNode(Node):
         leg_angles_set = LegAnglesSet()
         for foot in msg.foot_position_list:
             foot_pos = self.convert_to_hip_frame(foot)
-
+            print(f"ID: {foot.leg_id} trying to solve {foot_pos}")
             try:
                 angles = self.ik_helper.inverse_kinematics(foot_pos)
             except IKSolverError:
@@ -87,9 +86,9 @@ class InverseKinematicsNode(Node):
             equiv_theta_2 = rad2deg(leg.theta_2)
             equiv_theta_3 = rad2deg(leg.theta_3) + equiv_theta_2 + 90
 
-            servo_1_angle = equiv_theta_1 + centers[1]
-            servo_2_angle = equiv_theta_2 + centers[2]
-            servo_3_angle = equiv_theta_3 + centers[3]
+            servo_1_angle = equiv_theta_1 + centers[0]
+            servo_2_angle = equiv_theta_2 + centers[1]
+            servo_3_angle = equiv_theta_3 + centers[2]
 
             if servo_1_angle < limits[0][0] or servo_1_angle > limits[0][1]:
                 self.get_logger().error(f"Servo 1 (leg id: {leg.leg_id}) cannot reach anlge {servo_1_angle}")
@@ -104,7 +103,7 @@ class InverseKinematicsNode(Node):
                 return None
 
             servo_angles = ServoAngles()
-            servo_angles.header.stamp = self.get_clock().now()
+            servo_angles.header.stamp = leg.header.stamp
             servo_angles.leg_id = leg.leg_id
 
             servo_angles.hip_servo_angle = servo_1_angle
@@ -117,9 +116,9 @@ class InverseKinematicsNode(Node):
             
 
     def convert_to_hip_frame(self, fp: FootPosition):
-        x = fp.foot_position.x
-        y = self.hip_height - fp.foot_position.y
-        z = fp.foot_position.z
+        x = fp.foot_position.x+self.L1
+        y = self.hip_height - fp.foot_position.z
+        z = -fp.foot_position.y + self.L4
         return FootPos(x=x, y=y, z=z)
 
     def publish_leg_angles(self, leg_angle_list: LegAnglesSet):
@@ -127,6 +126,9 @@ class InverseKinematicsNode(Node):
 
     def publish_servo_angles(self, servo_angle_list: ServoAnglesSet):
         self.servo_angle_publisher.publish(servo_angle_list)
+        leg = servo_angle_list.servo_angles_list[0]
+        leg_id = leg.leg_id;
+        self.get_logger().info(f"Leg {leg_id}, driven to hip: {leg.hip_servo_angle}, thigh: {leg.thigh_servo_angle}, calf: {leg.calf_servo_angle}")
 
 def main():
 
