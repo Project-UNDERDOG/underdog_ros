@@ -58,7 +58,9 @@ class InverseKinematicsNode(Node):
         leg_angles_set = LegAnglesSet()
         for foot in msg.foot_position_list:
             foot_pos = self.convert_to_hip_frame(foot)
-            print(f"ID: {foot.leg_id} trying to solve {foot_pos}")
+            if foot.leg_id == 3: 
+                print(foot_pos)
+            # print(f"ID: {foot.leg_id} trying to solve {foot_pos}")
             try:
                 angles = self.ik_helper.inverse_kinematics(foot_pos)
             except IKSolverError:
@@ -84,7 +86,7 @@ class InverseKinematicsNode(Node):
             limits = self.servo_limits[leg.leg_id]
             equiv_theta_1 = rad2deg(leg.theta_1)
             equiv_theta_2 = rad2deg(leg.theta_2)
-            equiv_theta_3 = rad2deg(leg.theta_3) + equiv_theta_2 + 90
+            equiv_theta_3 = rad2deg(leg.theta_3) + equiv_theta_2 + 0
 
             servo_1_angle = equiv_theta_1 + centers[0]
             servo_2_angle = equiv_theta_2 + centers[1]
@@ -95,11 +97,11 @@ class InverseKinematicsNode(Node):
                 return None
 
             if servo_2_angle < limits[1][0] or servo_2_angle > limits[1][1]:
-                self.get_logger().error(f"Servo 2 (leg id: {leg.leg_id}) cannot reach anlge {servo_1_angle}")
+                self.get_logger().error(f"Servo 2 (leg id: {leg.leg_id}) cannot reach anlge {servo_2_angle}")
                 return None
 
             if servo_3_angle < limits[2][0] or servo_3_angle > limits[2][1]:
-                self.get_logger().error(f"Servo 3 (leg id: {leg.leg_id}) cannot reach anlge {servo_1_angle}")
+                self.get_logger().error(f"Servo 3 (leg id: {leg.leg_id}) cannot reach anlge {servo_3_angle}")
                 return None
 
             servo_angles = ServoAngles()
@@ -128,7 +130,7 @@ class InverseKinematicsNode(Node):
         self.servo_angle_publisher.publish(servo_angle_list)
         leg = servo_angle_list.servo_angles_list[0]
         leg_id = leg.leg_id;
-        self.get_logger().info(f"Leg {leg_id}, driven to hip: {leg.hip_servo_angle}, thigh: {leg.thigh_servo_angle}, calf: {leg.calf_servo_angle}")
+        # self.get_logger().info(f"Leg {leg_id}, driven to hip: {leg.hip_servo_angle}, thigh: {leg.thigh_servo_angle}, calf: {leg.calf_servo_angle}")
 
 def main():
 

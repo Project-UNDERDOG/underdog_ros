@@ -18,9 +18,9 @@ class JointAngleTester(Node):
         for leg_id in range(1,5):
             leg_angles = ServoAngles()
             leg_angles.leg_id = leg_id
-            leg_angles.hip_servo_angle = 30.0*leg_id
-            leg_angles.thigh_servo_angle = 90.0
-            leg_angles.calf_servo_angle = time.monotonic() * 100 % 180
+            leg_angles.hip_servo_angle = 93.0
+            leg_angles.thigh_servo_angle = 170.0
+            leg_angles.calf_servo_angle = 175.0
             msg.servo_angles_list.append(leg_angles)
         self.tx_pub.publish(msg)
         # self.get_logger().info(f"Published test servo angles (calf angle: {msg.servo_angles_list[0].calf_servo_angle})")
