@@ -46,10 +46,9 @@ class FootPosition(NamedTuple):
     leg_id: int
     
 def convert_to_hip_frame(fp: FootPosition):
-    is_left = fp.leg_id < 2
     x = fp.foot_position.x+L1
     y = hip_height - fp.foot_position.y
-    z = fp.foot_position.z + L4 * (-1 if is_left else 1)
+    z = fp.foot_position.z + L4
     return FootPos(x=x, y=y, z=z)
 
 def print_angles(state: LegState):

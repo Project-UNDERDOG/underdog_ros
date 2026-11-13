@@ -254,11 +254,11 @@ class FootState():
         )
 
         # Limit the scalars to their maximums.
-        if abs(self._x_scale > self._x_limit):
+        if abs(self._x_scale) > self._x_limit:
             self._x_scale = math.copysign(self._x_limit, self._x_scale)
-        if abs(self._y_scale > self._y_limit):
+        if abs(self._y_scale) > self._y_limit:
             self._y_scale = math.copysign(self._y_limit, self._y_scale)
-        if abs(self._z_scale > self._z_limit):
+        if abs(self._z_scale) > self._z_limit:
             self._z_scale = math.copysign(self._z_limit, self._z_scale)
 
     @property

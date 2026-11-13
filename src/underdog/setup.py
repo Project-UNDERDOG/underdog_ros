@@ -26,7 +26,8 @@ setup(
             'joint_angle_sender = underdog.joint_angle_sender:main',
             'joint_angle_tester = underdog.joint_angle_tester:main',
             'inverse_kinematics = underdog.inverse_kinematics:main',
-            'step_controller = underdog.step_controller:main'
+            'step_controller = underdog.step_controller:main',
+            'vis_node = underdog.vis_node:main'
         ],
     },
 )
