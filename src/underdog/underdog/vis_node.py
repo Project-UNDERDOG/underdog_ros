@@ -51,19 +51,18 @@ class VisNode(Node):
 
     def foot_position_set_callback(self, msg: FootPositionSet) -> None:
         for foot in msg.foot_position_list:
-            base = self.corners[foot.leg_id-1]
             match foot.leg_id:
                 case FootPosition.FRONT_LEFT:
-                    p = self.prepare_point(foot);
+                    p = self.prepare_point(foot)
                     self.foot_pos_fl_publisher.publish(p)
                 case FootPosition.BACK_LEFT:
-                    p = self.prepare_point(foot);
+                    p = self.prepare_point(foot)
                     self.foot_pos_bl_publisher.publish(p)
                 case FootPosition.BACK_RIGHT:
-                    p = self.prepare_point(foot);
+                    p = self.prepare_point(foot)
                     self.foot_pos_br_publisher.publish(p)
                 case FootPosition.FRONT_RIGHT:
-                    p = self.prepare_point(foot);
+                    p = self.prepare_point(foot)
                     self.foot_pos_fr_publisher.publish(p)
                 
 
