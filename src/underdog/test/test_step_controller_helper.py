@@ -62,8 +62,35 @@ class TestStepControllerHelper():
         plt.figure()
         plt.plot(xs, zs)
         plt.plot(xs[::7], zs[::7], '*')
-        plt.title(f"{dt * points} seconds")
+        plt.axis("equal")
+        plt.title(f"Accelerate from stationary to max velocity over {dt * points} seconds")
+        plt.xlabel("foot position, forward (meters)")
+        plt.ylabel("foot position, up (meters)")
+        plt.show()
+
+    def test_graph_xz_vs_t(self):
+        """
+        Plot the foot position over time.
+        """
+        dt = 0.01
+        points = 1000
+        self.create_helper()
+        self.helper.set_target_vel(0.5, 0, 0)
+        ts = []
+        xs = []
+        zs = []
+        for i in range(points):
+            self.helper.increment_velocity(dt)
+            pos, _, _, _ = self.helper.trot(i * dt)
+            ts.append(i * dt)
+            xs.append(pos.x)
+            zs.append(pos.z)
+
+        plt.figure()
+        plt.plot(ts, xs)
+        plt.plot(ts, zs)
         plt.show()
 
 #TestStepControllerHelper().test_graph_time_warp()
-TestStepControllerHelper().test_graph_walking_straight()
+#TestStepControllerHelper().test_graph_walking_straight()
+TestStepControllerHelper().test_graph_xz_vs_t()
