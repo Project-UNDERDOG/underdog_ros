@@ -4,6 +4,7 @@ Provide the logic for the step controller Node.
 
 import math
 from collections import namedtuple
+from re import S
 from geometry_msgs.msg import Point
 
 class StepControllerHelper():
@@ -171,13 +172,27 @@ class StepControllerHelper():
     def increment_velocity(self, dt):
         """
         Move the foot scalars closer to matching their target velocities.
+        Limit all scalars but keep them proportional.
 
         Args:
             dt: The amount of time since the last increment.
         """
         increment = self._acceleration * dt
+        all_scale = 1.0 # The amount to scale all x and y scalers by
+        # such that they all fit within their limits.
+
+        # Increment all x & y scalars and find out how low all_scale needs to be.
         for foot in self.feet:
             foot.increment_scalars(increment)
+            if abs(foot.x_scale) > foot.x_limit:
+                all_scale = min(all_scale, foot.x_limit / abs(foot.x_scale))
+            if abs(foot.y_scale) > foot.y_limit:
+                all_scale = min(all_scale, foot.y_limit / abs(foot.y_scale))
+
+        # Scale all x & y scalars by all_scale and update the z scalars.
+        for foot in self.feet:
+            foot.scale_xy_scalars(all_scale)
+            foot.update_z_scale()
 
 
 class FootState():
@@ -247,19 +262,35 @@ class FootState():
         else:
             self._y_scale += math.copysign(increment, y_diff)
 
-        # Set z_scale to be the half the length of the step.
+    def scale_xy_scalars(self, scale):
+        """
+        Scale the x_scale and y_scale by a scalar.
+
+        Args:
+            scale (float): The amount to scale x_scale and y_scale by.
+        
+        Raises:
+            ValueError: If scale is negative.
+            ValueError: If x or y scale is scaled to be above its limit.
+        """
+        if scale < 0:
+            raise ValueError("Scalar cannot be negative.")
+        self._x_scale *= scale
+        self._y_scale *= scale
+        if self._x_scale > self._x_limit or self._y_scale > self._y_limit:
+            raise ValueError("Scalar scaled outside of limit.")
+
+    def update_z_scale(self):
+        """
+        Set z_scale to be the half the length of the step
+        and clamp it to not exceed its limit.
+        """
         self._z_scale = math.sqrt(
             self._y_scale * self._y_scale +
             self._x_scale * self._x_scale
         )
-
-        # Limit the scalars to their maximums.
-        if abs(self._x_scale) > self._x_limit:
-            self._x_scale = math.copysign(self._x_limit, self._x_scale)
-        if abs(self._y_scale) > self._y_limit:
-            self._y_scale = math.copysign(self._y_limit, self._y_scale)
-        if abs(self._z_scale) > self._z_limit:
-            self._z_scale = math.copysign(self._z_limit, self._z_scale)
+        if self._z_scale > self._z_limit:
+            self._z_scale = self._z_limit
 
     @property
     def x_scale(self):
@@ -285,3 +316,18 @@ class FootState():
     def y_offset(self):
         """ Get y_offset """
         return self._y_offset
+
+    @property
+    def x_limit(self):
+        """ Get x_limit """
+        return self._x_limit
+
+    @property
+    def y_limit(self):
+        """ Get y_limit """
+        return self._y_limit
+
+    @property
+    def z_limit(self):
+        """ Get z_limit """
+        return self._z_limit
