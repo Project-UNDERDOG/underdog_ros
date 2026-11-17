@@ -46,6 +46,20 @@ class InverseKinematicsNode(Node):
             ServoAngles.FRONT_RIGHT: config["servo_limits"]["FR"]
         }
 
+        self.servo_offsets = {
+            ServoAngles.FRONT_LEFT: config["servo_offsets"]["FL"], 
+            ServoAngles.BACK_LEFT: config["servo_offsets"]["BL"], 
+            ServoAngles.BACK_RIGHT: config["servo_offsets"]["BR"], 
+            ServoAngles.FRONT_RIGHT: config["servo_offsets"]["FR"]
+        }
+
+        self.servo_directions = {
+            ServoAngles.FRONT_LEFT: config["servo_directions"]["FL"], 
+            ServoAngles.BACK_LEFT: config["servo_directions"]["BL"], 
+            ServoAngles.BACK_RIGHT: config["servo_directions"]["BR"], 
+            ServoAngles.FRONT_RIGHT: config["servo_directions"]["FR"] 
+        }
+
     def handel_foot_positions(self, msg: FootPositionSet):
         leg_angle_set = self.calculate_leg_angles(msg)
         if leg_angle_set is not None:
@@ -84,13 +98,15 @@ class InverseKinematicsNode(Node):
         for leg in join_angle_list.leg_angles_list:
             centers = self.servo_centers[leg.leg_id]
             limits = self.servo_limits[leg.leg_id]
+            offsets = self.servo_offsets[leg.leg_id]
+            directions = self.servo_directions[leg.leg_id]
             equiv_theta_1 = rad2deg(leg.theta_1)
             equiv_theta_2 = rad2deg(leg.theta_2)
             equiv_theta_3 = rad2deg(leg.theta_3) + equiv_theta_2 + 0
 
-            servo_1_angle = equiv_theta_1 + centers[0]
-            servo_2_angle = equiv_theta_2 + centers[1]
-            servo_3_angle = equiv_theta_3 + centers[2]
+            servo_1_angle = equiv_theta_1 * directions[0] + centers[0] + offsets[0]
+            servo_2_angle = equiv_theta_2 * directions[1] + centers[1] + offsets[1]
+            servo_3_angle = equiv_theta_3 * directions[2] + centers[2] + offsets[2]
 
             if servo_1_angle < limits[0][0] or servo_1_angle > limits[0][1]:
                 self.get_logger().error(f"Servo 1 (leg id: {leg.leg_id}) cannot reach anlge {servo_1_angle}")

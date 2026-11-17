@@ -31,6 +31,7 @@ ninja = ">=1.13.2,<2"
 python = ">=3.11.17,<3.12"
 empy = "3.3.4.*"
 pyserial = ">=3.5,<4"
+pytest = ">=9.2.0,<10"
 
 [activation]
 scripts = ["install/setup.sh"]
