@@ -18,10 +18,12 @@ class StepControllerHelper():
             if the scaling attributes are all one.
         _acceleration (float): The speed at which scalars can be changed by
         measured in meters per second per second.
+        _balance_offset: The displacement in the x direction from each hip
+        to the center of oscillation of each foot in meters.
     """
     QuadFootSet = namedtuple("QuadFootSet", ["fl", "bl", "br", "fr"])
 
-    def __init__(self, t_scale, path, acceleration, offsets, limits, path_sizes):
+    def __init__(self, t_scale, path, acceleration, offsets, limits, path_sizes, balance_offset):
         """
         Initialize the attributes.
 
@@ -38,6 +40,8 @@ class StepControllerHelper():
                 of the robot, measured in meters.
             limits (list[3]<float>): The x, y, & z scale limits for each foot in meters.
             path_sizes (list[2]<float>): The x=y & z extrema of the path, max(abs(value)).
+            balance_offset: The displacement in the x direction from each hip
+            to the center of oscillation of each foot in meters.
         """
         scale_limits = (
             limits[0] / path_sizes[0],
@@ -53,6 +57,7 @@ class StepControllerHelper():
         )
         self._path = path
         self._acceleration = acceleration
+        self._balance_offset = balance_offset
 
     def get_progress(self, time, offset):
         """
@@ -118,7 +123,7 @@ class StepControllerHelper():
 
         # Scale x, y, & z with their scaling attributes and return.
         position = Point()
-        position.x = xy * foot.x_scale
+        position.x = xy * foot.x_scale + self._balance_offset
         position.y = xy * foot.y_scale
         position.z = z * foot.z_scale
         return position

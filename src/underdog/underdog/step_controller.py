@@ -40,7 +40,7 @@ class StepControllerNode(Node):
         self.helper = StepControllerHelper(
             gait_params["t_scale"], gait_params["path"], gait_params["acceleration"],
             physical_constants["cor_offsets"], physical_constants["gait_limits"],
-            gait_params["gait_size"]
+            gait_params["gait_size"], gait_params["balance_offset"]
         )
 
         # Create the timer.
