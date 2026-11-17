@@ -163,7 +163,7 @@ class StepControllerHelper():
         # Scale x, y, & z with their scaling attributes and return.
         position = Point()
         position.x = xy * foot.x_scale + self._balance_offset
-        position.y = xy * foot.y_scale - foot.y_offset*0.3
+        position.y = xy * foot.y_scale
         position.z = z * foot.z_scale
         return position
 
