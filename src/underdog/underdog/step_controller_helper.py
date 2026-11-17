@@ -83,18 +83,18 @@ class StepControllerHelper():
         # Offset time
         offset_time = scaled_time + offset
 
-        # Loop the time to the range [0, 2)
-        mod_time = offset_time % 2
-        assert 0 <= mod_time < 2
+        # Loop the time to the range [0, 1)
+        mod_time = offset_time % 1
+        assert 0 <= mod_time < 1
 
         # When mod_time is in the range [0, 1):
-        if 0 <= mod_time < 1:
+        if 0 <= mod_time < 0.5:
             # Warp time so it goes faster when mod_time is closer to 0.5.
-            return 2*mod_time - math.sin(2*math.pi*mod_time) * 0.5/math.pi
+            return 4*mod_time - math.sin(4*math.pi*mod_time) * 0.5/math.pi
 
         # When mod_time is in the range [1, 2),
         # warp time linearly but make it continuous at mod_time=1 and mod_time=0=2.
-        return mod_time + 1
+        return mod_time*2 + 1
 
     def get_crawl_progress(self, time, offset):
         """
@@ -163,7 +163,7 @@ class StepControllerHelper():
         # Scale x, y, & z with their scaling attributes and return.
         position = Point()
         position.x = xy * foot.x_scale + self._balance_offset
-        position.y = xy * foot.y_scale - foot.y_offset*0.3
+        position.y = xy * foot.y_scale + 0.05
         position.z = z * foot.z_scale
         return position
 
