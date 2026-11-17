@@ -87,7 +87,7 @@ class StepControllerNode(Node):
         time = self.get_clock().now().nanoseconds * 1e-9
 
         # Find the foot positions.
-        fl, bl, br, fr = self.helper.crawl(time)
+        fl, bl, br, fr = self.helper.trot(time)
         foot_positions = self.compile_foot_position_set(fl, bl, br, fr)
 
         # Publish the foot positions.
