@@ -120,18 +120,18 @@ class StepControllerHelper():
         # Offset time
         offset_time = scaled_time + offset
 
-        # Loop the time to the range [0, 4)
-        mod_time = offset_time % 4
-        assert 0 <= mod_time < 4
+        # Loop the time to the range [0, 1)
+        mod_time = offset_time % 1
+        assert 0 <= mod_time < 1
 
         # When mod_time is in the range [0, 1):
-        if 0 <= mod_time < 1:
+        if 0 <= mod_time < 0.25:
             # Warp time so it goes faster when mod_time is closer to 0.5.
-            return 2*mod_time - math.sin(2*math.pi*mod_time)*0.833333333333333/math.pi
+            return 8*mod_time - math.sin(8*math.pi*mod_time)*0.833333333333333/math.pi
 
         # When mod_time is in the range [1, 4),
         # warp time linearly but make it continuous at mod_time=1 and mod_time=0=2.
-        return (mod_time + 5) * 0.333333333333333
+        return (4*mod_time + 5) * 0.333333333333333
 
     def interpolate_bezier(self, t, foot):
         """
@@ -163,7 +163,7 @@ class StepControllerHelper():
         # Scale x, y, & z with their scaling attributes and return.
         position = Point()
         position.x = xy * foot.x_scale + self._balance_offset
-        position.y = xy * foot.y_scale
+        position.y = xy * foot.y_scale + foot.y_offset*0.2
         position.z = z * foot.z_scale
         return position
 
@@ -182,7 +182,7 @@ class StepControllerHelper():
         """
         # Get the progress of each foot.
         t1 = self.get_trot_progress(time, 0)
-        t2 = self.get_trot_progress(time, 1)
+        t2 = self.get_trot_progress(time, 0.5)
 
         # Calculate the position of each foot.
         fl_pos = self.interpolate_bezier(t1, self.feet.fl)
@@ -208,9 +208,9 @@ class StepControllerHelper():
         """
         # Get the progress of each foot.
         tfl = self.get_crawl_progress(time, 0)
-        tbl = self.get_crawl_progress(time, 2)
-        tbr = self.get_crawl_progress(time, 1)
-        tfr = self.get_crawl_progress(time, 3)
+        tbl = self.get_crawl_progress(time, 0.5)
+        tbr = self.get_crawl_progress(time, 0.25)
+        tfr = self.get_crawl_progress(time, 0.75)
 
         # Calculate the position of each foot.
         fl_pos = self.interpolate_bezier(tfl, self.feet.fl)

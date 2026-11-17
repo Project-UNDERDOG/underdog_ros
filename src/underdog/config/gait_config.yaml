@@ -1,6 +1,6 @@
-# The number of total swing phases that happen per second.
+# The number of step periods that happen per second.
 # The number of full strides per foot will be half of this.
-t_scale: 1.5
+t_scale: 0.25
 
 # The maximum rate at which the velocity of the step phase can change in m/s.
 acceleration: 0.1
