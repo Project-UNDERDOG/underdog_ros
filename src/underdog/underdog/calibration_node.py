@@ -60,10 +60,10 @@ class CalibrationNode(Node):
             ServoAngles.FRONT_RIGHT: config["servo_directions"]["FR"] 
         }
 
-        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=0, theta_2=0, theta_3=0)
-        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=0, theta_2=0, theta_3=0)
-        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=0, theta_2=0, theta_3=0)
-        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=0, theta_2=0, theta_3=0)
+        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=deg2rad(5), theta_2=deg2rad(0), theta_3=0)
+        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=deg2rad(5), theta_2=deg2rad(0), theta_3=0)
+        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=deg2rad(5), theta_2=deg2rad(0), theta_3=0)
+        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=deg2rad(5), theta_2=deg2rad(0), theta_3=0)
         set = LegAnglesSet(leg_angles_list=[fl, bl, br, fr])
 
         servo_set = self.convert_to_servo(set)
@@ -106,6 +106,7 @@ class CalibrationNode(Node):
             equiv_theta_2 = rad2deg(leg.theta_2)
             equiv_theta_3 = rad2deg(leg.theta_3) + equiv_theta_2 + 0
 
+            print(directions)
             servo_1_angle = equiv_theta_1 * directions[0] + centers[0] + offsets[0]
             servo_2_angle = equiv_theta_2 * directions[1] + centers[1] + offsets[1]
             servo_3_angle = equiv_theta_3 * directions[2] + centers[2] + offsets[2]
