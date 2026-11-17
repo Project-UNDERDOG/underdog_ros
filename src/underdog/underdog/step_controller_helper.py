@@ -59,10 +59,12 @@ class StepControllerHelper():
         self._acceleration = acceleration
         self._balance_offset = balance_offset
 
-    def get_progress(self, time, offset):
+    def get_trot_progress(self, time, offset):
         """
         Loop and warp time so it can be used to progress
         along a spline defined by three bezier curves.
+        Equal time is allocated to the first two bezier
+        curves as there is to the third.
 
         Args:
             time (float): The current time in seconds.
@@ -85,14 +87,51 @@ class StepControllerHelper():
         mod_time = offset_time % 2
         assert 0 <= mod_time < 2
 
-        # When mod_time is in the range [1, 2):
+        # When mod_time is in the range [0, 1):
         if 0 <= mod_time < 1:
             # Warp time so it goes faster when mod_time is closer to 0.5.
             return 2*mod_time - math.sin(2*math.pi*mod_time) * 0.5/math.pi
 
-        # When mod_time is in the range [0, 1),
-        # warp time linearly but make it continuous at mod_time = 1.
+        # When mod_time is in the range [1, 2),
+        # warp time linearly but make it continuous at mod_time=1 and mod_time=0=2.
         return mod_time + 1
+
+    def get_crawl_progress(self, time, offset):
+        """
+        Loop and warp time so it can be used to progress
+        along a spline defined by three bezier curves.
+        One quarter of the time is allocated for the first two
+        bezier curves and the other three are allocated to the last one.
+
+        Args:
+            time (float): The current time in seconds.
+            offset (float): The amount to offset the step by in time,
+            1 for the step/stride time, 0.5 for half of it, etc.
+        
+        Returns:
+            A float in the range [0, 3) representing how far along
+            the spline the current foot position should be,
+            where [0, 1) is on the first bezier curve,
+            [1, 2) is on the second, and [2, 3) is on the third.
+        """
+        # Scale time with self._t_scale
+        scaled_time = time * self._t_scale
+
+        # Offset time
+        offset_time = scaled_time + offset
+
+        # Loop the time to the range [0, 4)
+        mod_time = offset_time % 4
+        assert 0 <= mod_time < 4
+
+        # When mod_time is in the range [0, 1):
+        if 0 <= mod_time < 1:
+            # Warp time so it goes faster when mod_time is closer to 0.5.
+            return 2*mod_time - math.sin(2*math.pi*mod_time)*0.833333333333333/math.pi
+
+        # When mod_time is in the range [1, 4),
+        # warp time linearly but make it continuous at mod_time=1 and mod_time=0=2.
+        return (mod_time + 5) * 0.333333333333333
 
     def interpolate_bezier(self, t, foot):
         """
@@ -142,14 +181,42 @@ class StepControllerHelper():
             that the feet should be in in 3D space.
         """
         # Get the progress of each foot.
-        t1 = self.get_progress(time, 0)
-        t2 = self.get_progress(time, 1)
+        t1 = self.get_trot_progress(time, 0)
+        t2 = self.get_trot_progress(time, 1)
 
         # Calculate the position of each foot.
         fl_pos = self.interpolate_bezier(t1, self.feet.fl)
         bl_pos = self.interpolate_bezier(t2, self.feet.bl)
         br_pos = self.interpolate_bezier(t1, self.feet.br)
         fr_pos = self.interpolate_bezier(t2, self.feet.fr)
+
+        # Compile them into a foot position set.
+        return (fl_pos, bl_pos, br_pos, fr_pos)
+
+    def crawl(self, time):
+        """
+        Calculate the foot positions based on time for a trotting gait
+        where the front left & back right are stepping when
+        the front right and back left are striding and vise versa.
+
+        Args:
+            time (float): The current time in seconds.
+        
+        Returns:
+            foot_positions (FootPositionSet): The positions
+            that the feet should be in in 3D space.
+        """
+        # Get the progress of each foot.
+        tfl = self.get_crawl_progress(time, 0)
+        tbl = self.get_crawl_progress(time, 2)
+        tbr = self.get_crawl_progress(time, 1)
+        tfr = self.get_crawl_progress(time, 3)
+
+        # Calculate the position of each foot.
+        fl_pos = self.interpolate_bezier(tfl, self.feet.fl)
+        bl_pos = self.interpolate_bezier(tbl, self.feet.bl)
+        br_pos = self.interpolate_bezier(tbr, self.feet.br)
+        fr_pos = self.interpolate_bezier(tfr, self.feet.fr)
 
         # Compile them into a foot position set.
         return (fl_pos, bl_pos, br_pos, fr_pos)

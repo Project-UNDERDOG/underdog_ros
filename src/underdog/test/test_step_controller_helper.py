@@ -27,7 +27,7 @@ class TestStepControllerHelper():
         self.helper = StepControllerHelper(
             gait_params["t_scale"], gait_params["path"], gait_params["acceleration"],
             physical_constants["cor_offsets"], physical_constants["gait_limits"],
-            gait_params["gait_size"]
+            gait_params["gait_size"], gait_params["balance_offset"]
         )
 
     def test_graph_time_warp(self):
@@ -39,7 +39,7 @@ class TestStepControllerHelper():
         plt.figure()
         self.create_helper()
         for i in range(points):
-            plt.plot(i * dt, self.helper.get_progress(i * dt, 0), "*")
+            plt.plot(i * dt, self.helper.get_crawl_progress(i * dt, 0), "*")
 
         plt.show()
 
@@ -91,6 +91,6 @@ class TestStepControllerHelper():
         plt.plot(ts, zs)
         plt.show()
 
-#TestStepControllerHelper().test_graph_time_warp()
+TestStepControllerHelper().test_graph_time_warp()
 #TestStepControllerHelper().test_graph_walking_straight()
-TestStepControllerHelper().test_graph_xz_vs_t()
+#TestStepControllerHelper().test_graph_xz_vs_t()
