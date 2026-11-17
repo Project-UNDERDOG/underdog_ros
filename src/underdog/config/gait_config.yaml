@@ -1,49 +1,30 @@
+# The number of step or swing phases that happen per second.
+# The number of full strides per foot will be half of this.
 t_scale: 1.0
 
+# The maximum rate at which the velocity of the step phase can change in m/s.
 acceleration: 0.1
 
-gait_size:
-- 0.62113
-- 0.5
-
+# The unscaled default foot path where the step phase is one meter in total.
+# It is defined as the 2D points making up three cubic Bezier curves.
 path:
 -
-  -
-    - -0.5
-    - 0.0
-  -
-    - -0.833333333333333
-    - 0.0
-  -
-    - -0.416666666666666
-    - 0.5
-  -
-    - 0.0
-    - 0.5
+  - [-0.5, 0.0]
+  - [-0.833333333333333, 0.0]
+  - [-0.416666666666666, 0.5]
+  - [0.0, 0.5]
 -
-  -
-    - 0.0
-    - 0.5
-  -
-    - 0.416666666666666
-    - 0.5
-  -
-    - 0.833333333333333
-    - 0.0
-  -
-    - 0.5
-    - 0.0
+  - [0.0, 0.5]
+  - [0.416666666666666, 0.5]
+  - [0.833333333333333, 0.0]
+  - [0.5, 0.0]
 -
-  -
-    - 0.5
-    - 0.0
-  -
-    - 0.166666666666666
-    - 0.0
-  -
-    - -0.166666666666666
-    - 0.0
-  -
-    - -0.5
-    - 0.0
+  - [0.5, 0.0]
+  - [0.166666666666666, 0.0]
+  - [-0.166666666666666, 0.0]
+  - [-0.5, 0.0]
+
+# The maximum distance from the origin the unscaled path goes
+# in the forward and up directions, measured in meters.
+gait_size: [0.62113, 0.5]
 

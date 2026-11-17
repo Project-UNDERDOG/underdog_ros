@@ -1,18 +1,11 @@
+# The displacement of each foot in the x and y direction
+# from the robot's center of rotation to the foot's center of oscillation.
+# In the order front left, back left, back right, front right, measured in meters.
 cor_offsets:
--
-  - 0.2
-  - 0.1
--
-  - -0.2
-  - 0.1
--
-  - -0.2
-  - -0.1
--
-  - 0.2
-  - -0.1
+- [0.2, 0.1]
+- [-0.2, 0.1]
+- [-0.2, -0.1]
+- [0.2, -0.1]
 
-gait_limits:
-- 0.06
-- 0.05
-- 0.04
+# The furthest the foot can go from the origin in the x, y, & z directions in meters.
+gait_limits: [0.06, 0.05, 0.04]
