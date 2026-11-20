@@ -36,5 +36,8 @@ pytest = ">=9.2.0,<10"
 [activation]
 scripts = ["install/setup.sh"]
 
+[activation.env]
+ROS_DOMAIN_ID = "51"
+
 [pypi-dependencies]
 cobs = ">=1.2.2, <2"
