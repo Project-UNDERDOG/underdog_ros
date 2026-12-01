@@ -116,7 +116,7 @@ class CalibrationNode(Node):
             servo_1_angle = equiv_theta_1 * directions[0] + centers[0] + offsets[0]
             servo_2_angle = equiv_theta_2 * directions[1] + centers[1] + offsets[1]
             servo_3_angle = equiv_theta_3 * directions[2] + centers[2] + offsets[2]
-
+            print(f"{equiv_theta_3=} + {directions[2]=} + {centers[2]=} + {offsets[2]=}")
             print(f"Leg {leg.leg_id} to {servo_1_angle}, {servo_2_angle}, {servo_3_angle}")
 
             if servo_1_angle < limits[0][0] or servo_1_angle > limits[0][1]:
