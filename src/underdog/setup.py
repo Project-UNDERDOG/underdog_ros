@@ -28,7 +28,8 @@ setup(
             'inverse_kinematics = underdog.inverse_kinematics:main',
             'step_controller = underdog.step_controller:main',
             'vis_node = underdog.vis_node:main',
-            'calibration_node = underdog.calibration_node:main'
+            'calibration_node = underdog.calibration_node:main',
+            'teleop = underdog.teleop:main'
         ],
     },
 )

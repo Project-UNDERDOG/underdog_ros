@@ -49,3 +49,4 @@ CYCLONEDDS_URI = "file:///$PIXI_WORKSPACE_ROOT/ddsconfigs/laptop.xml"
 
 [pypi-dependencies]
 cobs = ">=1.2.2, <2"
+inputs = ">=0.5, <0.6"
