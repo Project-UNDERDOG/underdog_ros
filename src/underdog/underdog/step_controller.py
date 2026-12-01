@@ -138,7 +138,7 @@ def main():
     Run the StepControllerNode.
     """
     share_dir = get_package_share_directory('underdog')
-    gait_path = share_dir + '/config/gait_config.yaml'
+    gait_path = share_dir + '/config/balanced_gait_config.yaml'
     mechanical_path = share_dir + '/config/mechanical_config.yaml'
 
     with open(gait_path, "r", encoding="utf-8") as file:

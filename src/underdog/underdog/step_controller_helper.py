@@ -4,7 +4,6 @@ Provide the logic for the step controller Node.
 
 import math
 from collections import namedtuple
-from re import S
 from geometry_msgs.msg import Point
 
 class StepControllerHelper():
