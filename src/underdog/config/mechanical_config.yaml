@@ -9,3 +9,6 @@ cor_offsets:
 
 # The furthest the foot can go from the origin in the x, y, & z directions in meters.
 gait_limits: [0.06, 0.05, 0.04]
+
+# The furthest the angle of the body in the y direction can go from level in radians.
+max_body_pitch: 0.5

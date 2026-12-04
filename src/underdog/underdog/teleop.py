@@ -7,6 +7,7 @@ import threading
 from inputs import get_key, get_gamepad
 import rclpy
 from rclpy.node import Node
+from std_msgs.msg import Float32
 from geometry_msgs.msg import Twist
 from ament_index_python.packages import get_package_share_directory
 
@@ -15,22 +16,26 @@ class TeleopNode(Node):
     Control the command velocity of the robot with a keyboard and/or controller.
 
     Attributes:
-        JOYSTICK_TOLERANCE (int): The largest joystick position absolute value that will count as zero.
-        NORMALIZE_JOYSTICK (float): Multiply joystick inputs by this to get them in the range [-1, 1].
+        JOYSTICK_TOLERANCE (int): The largest joystick position
+            absolute value that will count as zero.
+        NORMALIZE_JOYSTICK (float): Multiply joystick inputs by this
+            to get them in the range [-1, 1].
         max_x (float): The maximum absolute value of the command velocity's linear.x.
         max_y (float): The maximum absolute value of the command velocity's linear.y.
         max_z (float): The maximum absolute value of the command velocity's angular.z.
+        max_pitch (float): The maximum absolute value of the command pitch.
         states (dict): The states of each button and joystick on the keyboard and controller.
     """
     JOYSTICK_TOLERANCE = 200
     NORMALIZE_JOYSTICK = 1.0 / (32768 - JOYSTICK_TOLERANCE)
 
-    def __init__(self, max_speeds):
+    def __init__(self, config):
         """
         Initialize the node, command velocity publisher, and state of the controller.
 
         Args:
-            max_speeds (dict): The maximum speeds the robot can go in each direction.
+            config (dict): The maximum speeds the robot can go in each direction
+            and the maximum absolute value of pitch.
         """
         # Initialize the node.
         super().__init__("teleop_node")
@@ -40,13 +45,19 @@ class TeleopNode(Node):
             Twist, "cmd_vel", 10
         )
 
+        # Initialize the command pitch publisher.
+        self.cmd_pitch_pub = self.create_publisher(
+            Float32, "cmd_pitch", 10
+        )
+
         # Initialize the maximum speeds.
-        self.max_x = max_speeds["linear_x"]
-        self.max_y = max_speeds["linear_y"]
-        self.max_z = max_speeds["angular_z"]
+        self.max_x = config["max_x"]
+        self.max_y = config["max_y"]
+        self.max_z = config["max_z"]
+        self.max_pitch = config["max_pitch"]
 
         # Initialize the callback timer.
-        self.timer = self.create_timer(0.1, self.publish_cmd_vel)
+        self.timer = self.create_timer(0.1, self.run_loop)
 
         # Initialize threads to keep track of the state of the controller and keyboard.
         self.states = {}
@@ -54,6 +65,13 @@ class TeleopNode(Node):
         self._gamepad_thread.start()
         self._key_thread = threading.Thread(target=self.key_listen, daemon=True)
         self._key_thread.start()
+
+    def run_loop(self):
+        """
+        Publish the command velocity and pitch.
+        """
+        self.publish_cmd_vel()
+        self.publish_cmd_pitch()
 
     def gamepad_listen(self):
         """
@@ -142,18 +160,38 @@ class TeleopNode(Node):
         # Publish the command velocity.
         self.cmd_vel_pub.publish(cmd_vel)
 
+    def publish_cmd_pitch(self):
+        """
+        Update the command pitch with the state of the keyboard and controller.
+        """
+        cmd_pitch = Float32()
+        pitch_joy = self.get_state("ABS_Y")
+        if self.get_state("KEY_UP"):
+            cmd_pitch.data = -self.max_pitch
+        elif self.get_state("KEY_DOWN"):
+            cmd_pitch.data = self.max_pitch
+        elif pitch_joy - self.JOYSTICK_TOLERANCE > 0:
+            cmd_pitch.data = -(pitch_joy - self.JOYSTICK_TOLERANCE
+                               ) * self.NORMALIZE_JOYSTICK * self.max_pitch
+        elif pitch_joy + self.JOYSTICK_TOLERANCE < 0:
+            cmd_pitch.data = -(pitch_joy + self.JOYSTICK_TOLERANCE
+                               ) * self.NORMALIZE_JOYSTICK * self.max_pitch
+
+        self.cmd_pitch_pub.publish(cmd_pitch)
+
+
 def main():
     """
     Run the teleop node.
     """
     share_dir = get_package_share_directory('underdog')
-    config_path = share_dir + '/config/max_speeds.yaml'
+    config_path = share_dir + '/config/teleop_config.yaml'
 
     with open(config_path, "r", encoding="utf-8") as file:
-        max_speeds = yaml.safe_load(file)
+        config = yaml.safe_load(file)
 
     rclpy.init()
-    step_controller_node = TeleopNode(max_speeds)
+    step_controller_node = TeleopNode(config)
 
     rclpy.spin(step_controller_node)
 

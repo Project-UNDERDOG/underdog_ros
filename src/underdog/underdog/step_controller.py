@@ -3,7 +3,7 @@
 import yaml
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Header
+from std_msgs.msg import Header, Float32
 from geometry_msgs.msg import Twist, Point, PointStamped
 from underdog.step_controller_helper import StepControllerHelper
 from underdog_interfaces.msg import FootPosition, FootPositionSet
@@ -17,13 +17,14 @@ class StepControllerNode(Node):
         last_loop_time (Time): The time since
         the last loop iteration was run in seconds.
     """
-    def __init__(self, gait_params, physical_constants):
+    def __init__(self, gait_params, physical_constants, ik_config):
         """
         Initialize the Node, subscriber, publisher, helper, timer, and last_loop_time.
 
         Args:
             gait_params (dict): The parameters for the gait planning.
-            physical_constants (dict): The 
+            physical_constants (dict): The parameters for the physical robot.
+            ik_config (dict): The parameters for inverse kinematics.
         """
         # Initialize the Node.
         super().__init__("step_controller_node")
@@ -31,6 +32,11 @@ class StepControllerNode(Node):
         # Subscribe to the command velocity.
         self.cmd_vel_subscriber = self.create_subscription(
             Twist, "cmd_vel", self.handle_cmd_vel, 10)
+
+        # Subscribe to the command pitch.
+        self.cmd_pitch_subscriber = self.create_subscription(
+            Float32, "cmd_pitch", self.handle_cmd_pitch, 10
+        )
 
         # Publish the foot positions.
         self.foot_position_publisher = self.create_publisher(
@@ -40,7 +46,9 @@ class StepControllerNode(Node):
         self.helper = StepControllerHelper(
             gait_params["t_scale"], gait_params["path"], gait_params["acceleration"],
             physical_constants["cor_offsets"], physical_constants["gait_limits"],
-            gait_params["gait_size"], gait_params["balance_offset"]
+            gait_params["gait_size"], gait_params["balance_offset"],
+            gait_params["body_pitch_velocity"], physical_constants["max_body_pitch"],
+            ik_config["hip_height"]
         )
 
         # Create the timer.
@@ -63,6 +71,17 @@ class StepControllerNode(Node):
             msg.linear.x, msg.linear.y, msg.angular.z
         )
 
+    def handle_cmd_pitch(self, msg):
+        """
+        Update the target body pitch to match the command pitch.
+
+        Args:
+            msg (Float32): The command pitch where 0 is facing forward,
+            positive is head tilted up and negative is head tilted down,
+            measured in radians.
+        """
+        self.helper.target_pitch = msg.data
+
     def run_loop(self):
         """
         Execute all actions that need to happen
@@ -75,6 +94,7 @@ class StepControllerNode(Node):
         if dt > 0.014:
             self.get_logger().warn(f"Warning! Step controller node took {dt} seconds to loop")
         self.helper.increment_velocity(dt)
+        self.helper.increment_pitch(dt)
 
         # Publish the foot positions
         self.publish_foot_position()
@@ -87,7 +107,7 @@ class StepControllerNode(Node):
         time = self.get_clock().now().nanoseconds * 1e-9
 
         # Find the foot positions.
-        fl, bl, br, fr = self.helper.crawl(time)
+        fl, bl, br, fr = self.helper.trot(time)
         foot_positions = self.compile_foot_position_set(fl, bl, br, fr)
 
         # Publish the foot positions.
@@ -140,6 +160,7 @@ def main():
     share_dir = get_package_share_directory('underdog')
     gait_path = share_dir + '/config/balanced_gait_config.yaml'
     mechanical_path = share_dir + '/config/mechanical_config.yaml'
+    ik_path = share_dir + '/config/ik_config.yaml'
 
     with open(gait_path, "r", encoding="utf-8") as file:
         gait_params = yaml.safe_load(file)
@@ -147,8 +168,12 @@ def main():
     with open(mechanical_path, "r", encoding="utf-8") as file:
         physical_constants = yaml.safe_load(file)
 
+    with open(ik_path, "r", encoding="utf-8") as file:
+        ik_config = yaml.safe_load(file)
+
     rclpy.init()
-    step_controller_node = StepControllerNode(gait_params, physical_constants)
+    step_controller_node = StepControllerNode(
+        gait_params, physical_constants, ik_config)
 
     rclpy.spin(step_controller_node)
 

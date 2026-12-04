@@ -36,16 +36,16 @@ pytest = ">=9.2.0,<10"
 [activation]
 scripts = ["install/setup.sh"]
 
-[activation.env]
-ROS_DOMAIN_ID = "16"
-RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+#[activation.env]
+#ROS_DOMAIN_ID = "16"
+#RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
 
 
-[target.linux-aarch64.activation.env]
-CYCLONEDDS_URI = "file:///$PIXI_WORKSPACE_ROOT/ddsconfigs/jetson.xml"
+#[target.linux-aarch64.activation.env]
+#CYCLONEDDS_URI = "file:///$PIXI_WORKSPACE_ROOT/ddsconfigs/jetson.xml"
 
-[target.linux-64.activation.env]
-CYCLONEDDS_URI = "file:///$PIXI_WORKSPACE_ROOT/ddsconfigs/laptop.xml"
+#[target.linux-64.activation.env]
+#CYCLONEDDS_URI = "file:///$PIXI_WORKSPACE_ROOT/ddsconfigs/laptop.xml"
 
 [pypi-dependencies]
 cobs = ">=1.2.2, <2"

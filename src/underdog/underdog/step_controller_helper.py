@@ -16,13 +16,25 @@ class StepControllerHelper():
             in meters, that represent the path each foot traces out
             if the scaling attributes are all one.
         _acceleration (float): The speed at which scalars can be changed by
-        measured in meters per second per second.
+            measured in meters per second per second.
         _balance_offset: The displacement in the x direction from each hip
-        to the center of oscillation of each foot in meters.
+            to the center of oscillation of each foot in meters.
+        _body_pitch (float): The angle of the body in the y direction
+            where 0 is facing forward, positive is head tilted down
+            and negative is head tilted up, measured in radians.
+        target_pitch (float): The target value for body pitch.
+        _body_pitch_velocity (float): The speed at which the body pitch
+            can be changed by, measured in radians per second.
+        _max_body_pitch (float): The maximum absolute value of body pitch.
+        _cor_height (float): The height of the center of rotation of the robot in meters.
     """
     QuadFootSet = namedtuple("QuadFootSet", ["fl", "bl", "br", "fr"])
 
-    def __init__(self, t_scale, path, acceleration, offsets, limits, path_sizes, balance_offset):
+    def __init__(
+        self, t_scale, path, acceleration, offsets, limits,
+        path_sizes, balance_offset, body_pitch_velocity, max_body_pitch,
+        cor_height
+    ):
         """
         Initialize the attributes.
 
@@ -41,6 +53,10 @@ class StepControllerHelper():
             path_sizes (list[2]<float>): The x=y & z extrema of the path, max(abs(value)).
             balance_offset: The displacement in the x direction from each hip
             to the center of oscillation of each foot in meters.
+            body_pitch_velocity (float): The speed at which the body pitch
+            can be changed by, measured in radians per second.
+            max_body_pitch (float): The maximum absolute value of body pitch.
+            cor_height (float): The height of the center of rotation of the robot in meters.
         """
         scale_limits = (
             limits[0] / path_sizes[0],
@@ -57,6 +73,11 @@ class StepControllerHelper():
         self._path = path
         self._acceleration = acceleration
         self._balance_offset = balance_offset
+        self.target_pitch = 0
+        self._body_pitch = 0
+        self._body_pitch_velocity = body_pitch_velocity
+        self._max_body_pitch = max_body_pitch
+        self._cor_height = cor_height
 
     def get_trot_progress(self, time, offset):
         """
@@ -176,7 +197,7 @@ class StepControllerHelper():
             time (float): The current time in seconds.
         
         Returns:
-            foot_positions (FootPositionSet): The positions
+            A tuple of Points representing the positions
             that the feet should be in in 3D space.
         """
         # Get the progress of each foot.
@@ -189,7 +210,17 @@ class StepControllerHelper():
         br_pos = self.interpolate_bezier(t1, self.feet.br)
         fr_pos = self.interpolate_bezier(t2, self.feet.fr)
 
-        # Compile them into a foot position set.
+        # Rotate each foot position to account for the pitch of the body.
+        fl_pos = self.rotate_point_y(
+            fl_pos, self._body_pitch, -self.feet.fl.x_offset, self._cor_height)
+        bl_pos = self.rotate_point_y(
+            bl_pos, self._body_pitch, -self.feet.bl.x_offset, self._cor_height)
+        br_pos = self.rotate_point_y(
+            br_pos, self._body_pitch, -self.feet.br.x_offset, self._cor_height)
+        fr_pos = self.rotate_point_y(
+            fr_pos, self._body_pitch, -self.feet.fr.x_offset, self._cor_height)
+
+        # Return them as a tuple.
         return (fl_pos, bl_pos, br_pos, fr_pos)
 
     def crawl(self, time):
@@ -202,7 +233,7 @@ class StepControllerHelper():
             time (float): The current time in seconds.
         
         Returns:
-            foot_positions (FootPositionSet): The positions
+            A tuple of Points representing the positions
             that the feet should be in in 3D space.
         """
         # Get the progress of each foot.
@@ -217,7 +248,17 @@ class StepControllerHelper():
         br_pos = self.interpolate_bezier(tbr, self.feet.br)
         fr_pos = self.interpolate_bezier(tfr, self.feet.fr)
 
-        # Compile them into a foot position set.
+        # Rotate each foot position to account for the pitch of the body.
+        fl_pos = self.rotate_point_y(
+            fl_pos, self._body_pitch, -self.feet.fl.x_offset, self._cor_height)
+        bl_pos = self.rotate_point_y(
+            bl_pos, self._body_pitch, -self.feet.bl.x_offset, self._cor_height)
+        br_pos = self.rotate_point_y(
+            br_pos, self._body_pitch, -self.feet.br.x_offset, self._cor_height)
+        fr_pos = self.rotate_point_y(
+            fr_pos, self._body_pitch, -self.feet.fr.x_offset, self._cor_height)
+
+        # Return them as a tuple.
         return (fl_pos, bl_pos, br_pos, fr_pos)
 
     def set_target_vel(self, x_vel, y_vel, angular_vel):
@@ -264,6 +305,51 @@ class StepControllerHelper():
         for foot in self.feet:
             foot.scale_xy_scalars(all_scale)
             foot.update_z_scale()
+
+    def increment_pitch(self, dt):
+        """
+        Move the pitch of the body closer to its target value
+        limit it to its maximum.
+        """
+        increment = math.copysign(
+            self._body_pitch_velocity * dt,
+            self.target_pitch - self._body_pitch
+        )
+        self._body_pitch += increment
+        if abs(self._body_pitch) > self._max_body_pitch:
+            self._body_pitch = math.copysign(
+                self._max_body_pitch, self._body_pitch
+            )
+
+    def rotate_point_y(self, point, angle, cor_x, cor_z):
+        """
+        Rotate a point in the y plane with a specified angle and center of rotation.
+
+        Args:
+            point (Point): The point to rotate.
+            angle (float): The angle to rotate it by in the y direction.
+            cor_x (float): The x component of the center of rotation.
+            cor_z (float): The z component of the center of rotation.
+
+        Returns:
+            A Point representing the point after being rotated.
+        """
+        # Translate the x and z coordinates of the point so the COR is at the origin.
+        translated_x = point.x - cor_x
+        translated_z = point.z - cor_z
+
+        # Rotate the point about the origin.
+        sin = math.sin(angle)
+        cos = math.cos(angle)
+        rotated_x = translated_x * cos - translated_z * sin
+        rotated_z = translated_x * sin + translated_z * cos
+
+        # Translate the x and z coordinates back and return the result.
+        return Point(
+            x = rotated_x + cor_x,
+            y = point.y,
+            z = rotated_z + cor_z
+        )
 
 
 class FootState():
