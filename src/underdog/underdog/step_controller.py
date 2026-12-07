@@ -107,7 +107,7 @@ class StepControllerNode(Node):
         time = self.get_clock().now().nanoseconds * 1e-9
 
         # Find the foot positions.
-        fl, bl, br, fr = self.helper.trot(time)
+        fl, bl, br, fr = self.helper.crawl(time)
         foot_positions = self.compile_foot_position_set(fl, bl, br, fr)
 
         # Publish the foot positions.
@@ -158,7 +158,7 @@ def main():
     Run the StepControllerNode.
     """
     share_dir = get_package_share_directory('underdog')
-    gait_path = share_dir + '/config/balanced_gait_config.yaml'
+    gait_path = share_dir + '/config/gait_config.yaml'
     mechanical_path = share_dir + '/config/mechanical_config.yaml'
     ik_path = share_dir + '/config/ik_config.yaml'
 
