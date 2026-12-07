@@ -17,14 +17,12 @@ class StepControllerNode(Node):
         last_loop_time (Time): The time since
         the last loop iteration was run in seconds.
     """
-    def __init__(self, gait_params, physical_constants, ik_config):
+    def __init__(self, config):
         """
         Initialize the Node, subscriber, publisher, helper, timer, and last_loop_time.
 
         Args:
-            gait_params (dict): The parameters for the gait planning.
-            physical_constants (dict): The parameters for the physical robot.
-            ik_config (dict): The parameters for inverse kinematics.
+            config (dict): The parameters for the node.
         """
         # Initialize the Node.
         super().__init__("step_controller_node")
@@ -43,13 +41,7 @@ class StepControllerNode(Node):
             FootPositionSet, "foot_position_set", 10)
 
         # Initialize the helper.
-        self.helper = StepControllerHelper(
-            gait_params["t_scale"], gait_params["path"], gait_params["acceleration"],
-            physical_constants["cor_offsets"], physical_constants["gait_limits"],
-            gait_params["gait_size"], gait_params["balance_offset"],
-            gait_params["body_pitch_velocity"], physical_constants["max_body_pitch"],
-            ik_config["hip_height"]
-        )
+        self.helper = StepControllerHelper(config)
 
         # Create the timer.
         self.timer = self.create_timer(0.01, self.run_loop)
@@ -161,6 +153,7 @@ def main():
     gait_path = share_dir + '/config/gait_config.yaml'
     mechanical_path = share_dir + '/config/mechanical_config.yaml'
     ik_path = share_dir + '/config/ik_config.yaml'
+    animation_path = share_dir + '/config/foot_animation.yaml'
 
     with open(gait_path, "r", encoding="utf-8") as file:
         gait_params = yaml.safe_load(file)
@@ -171,9 +164,12 @@ def main():
     with open(ik_path, "r", encoding="utf-8") as file:
         ik_config = yaml.safe_load(file)
 
+    with open(animation_path, "r", encoding="utf-8") as file:
+        animation_config = yaml.safe_load(file)
+
     rclpy.init()
     step_controller_node = StepControllerNode(
-        gait_params, physical_constants, ik_config)
+        gait_params | physical_constants | ik_config | animation_config)
 
     rclpy.spin(step_controller_node)
 

@@ -1,0 +1,24 @@
+# Only use this for trot gait, the step phase does not have a constant velocity.
+
+# The unscaled default foot path where the step phase is one meter in total.
+# It is defined as the 2D points making up three cubic Bezier curves.
+path:
+-
+  - [-0.5, 0.0]
+  - [-1.0, 0.0]
+  - [-0.5, 0.5]
+  - [0.0, 0.5]
+-
+  - [0.0, 0.5]
+  - [0.5, 0.5]
+  - [1.0, 0.0]
+  - [0.5, 0.0]
+-
+  - [0.5, 0.0]
+  - [0.0, 0.0]
+  - [0.0, 0.0]
+  - [-0.5, 0.0]
+
+# The maximum distance from the origin the unscaled path goes
+# in the forward and up directions, measured in meters.
+gait_size: [0.707107, 0.5]

@@ -12,26 +12,3 @@ body_pitch_velocity: 0.3
 # to the center of oscillation of each foot in meters.
 balance_offset: 0.0
 
-# The unscaled default foot path where the step phase is one meter in total.
-# It is defined as the 2D points making up three cubic Bezier curves.
-path:
--
-  - [-0.5, 0.0]
-  - [-0.833333333333333, 0.0]
-  - [-0.416666666666666, 0.5]
-  - [0.0, 0.5]
--
-  - [0.0, 0.5]
-  - [0.416666666666666, 0.5]
-  - [0.833333333333333, 0.0]
-  - [0.5, 0.0]
--
-  - [0.5, 0.0]
-  - [0.166666666666666, 0.0]
-  - [-0.166666666666666, 0.0]
-  - [-0.5, 0.0]
-
-# The maximum distance from the origin the unscaled path goes
-# in the forward and up directions, measured in meters.
-gait_size: [0.62113, 0.5]
-

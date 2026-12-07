@@ -30,54 +30,33 @@ class StepControllerHelper():
     """
     QuadFootSet = namedtuple("QuadFootSet", ["fl", "bl", "br", "fr"])
 
-    def __init__(
-        self, t_scale, path, acceleration, offsets, limits,
-        path_sizes, balance_offset, body_pitch_velocity, max_body_pitch,
-        cor_height
-    ):
+    def __init__(self, config):
         """
         Initialize the attributes.
 
         Args:
-            t_scale (float): The amount the speed of the foot path is scaled by.
-            path (list[3]<list[4]<list[2]<float>>>):
-                The x=y and z coordinates of the three cubic bezier curves,
-                in meters, that represent the path each foot traces out
-                if the scaling attributes are all one.
-            acceleration (float): The speed at which foot trajectory scalars
-            can be changed by, measured in meters per second per second.
-            offsets (list[4]<list[2]<float>>):
-                The x & y offsets from each foot to the center of rotation
-                of the robot, measured in meters.
-            limits (list[3]<float>): The x, y, & z scale limits for each foot in meters.
-            path_sizes (list[2]<float>): The x=y & z extrema of the path, max(abs(value)).
-            balance_offset: The displacement in the x direction from each hip
-            to the center of oscillation of each foot in meters.
-            body_pitch_velocity (float): The speed at which the body pitch
-            can be changed by, measured in radians per second.
-            max_body_pitch (float): The maximum absolute value of body pitch.
-            cor_height (float): The height of the center of rotation of the robot in meters.
+            config (dict): The parameters for the helper.
         """
         scale_limits = (
-            limits[0] / path_sizes[0],
-            limits[1] / path_sizes[0],
-            limits[2] / path_sizes[1]
+            config["gait_limits"][0] / config["gait_size"][0],
+            config["gait_limits"][1] / config["gait_size"][0],
+            config["gait_limits"][2] / config["gait_size"][1]
         )
-        self._t_scale = t_scale
+        self._t_scale = config["t_scale"]
         self.feet = self.QuadFootSet(
-            FootState(offsets[0], scale_limits),
-            FootState(offsets[1], scale_limits),
-            FootState(offsets[2], scale_limits),
-            FootState(offsets[3], scale_limits)
+            FootState(config["cor_offsets"][0], scale_limits),
+            FootState(config["cor_offsets"][1], scale_limits),
+            FootState(config["cor_offsets"][2], scale_limits),
+            FootState(config["cor_offsets"][3], scale_limits)
         )
-        self._path = path
-        self._acceleration = acceleration
-        self._balance_offset = balance_offset
+        self._path = config["path"]
+        self._acceleration = config["acceleration"]
+        self._balance_offset = config["balance_offset"]
         self.target_pitch = 0
         self._body_pitch = 0
-        self._body_pitch_velocity = body_pitch_velocity
-        self._max_body_pitch = max_body_pitch
-        self._cor_height = cor_height
+        self._body_pitch_velocity = config["body_pitch_velocity"]
+        self._max_body_pitch = config["max_body_pitch"]
+        self._cor_height = config["hip_height"]
 
     def get_trot_progress(self, time, offset):
         """
