@@ -60,17 +60,18 @@ class CalibrationNode(Node):
             ServoAngles.FRONT_RIGHT: config["servo_directions"]["FR"] 
         }
 
-        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=0)
-        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
-        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
-        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
+        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-10), theta_3=deg2rad(-55))
+        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-70), theta_3=deg2rad(40))
+        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-10), theta_3=deg2rad(0))
+        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-10), theta_3=deg2rad(0))
         set = LegAnglesSet(leg_angles_list=[fl, bl, br, fr])
 
         servo_set = self.convert_to_servo(set)
-        # fl = ServoAngles(leg_id=ServoAngles.FRONT_LEFT, hip_servo_angle=90.0, thigh_servo_angle=45.0, calf_servo_angle=48.0)
-        # bl = ServoAngles(leg_id=ServoAngles.BACK_LEFT, hip_servo_angle=90.0, thigh_servo_angle=90.0, calf_servo_angle=90.0)
-        # br = ServoAngles(leg_id=ServoAngles.BACK_RIGHT, hip_servo_angle=90.0, thigh_servo_angle=90.0, calf_servo_angle=90.0)
-        # fr = ServoAngles(leg_id=ServoAngles.FRONT_RIGHT, hip_servo_angle=90.0, thigh_servo_angle=90.0, calf_servo_angle=90.0)
+        
+        # fl = ServoAngles(leg_id=ServoAngles.FRONT_LEFT, hip_servo_angle=89.0, thigh_servo_angle=3.0, calf_servo_angle=0.0)
+        # bl = ServoAngles(leg_id=ServoAngles.BACK_LEFT, hip_servo_angle=93.0, thigh_servo_angle=18.0, calf_servo_angle=7.0)
+        # br = ServoAngles(leg_id=ServoAngles.BACK_RIGHT, hip_servo_angle=97.0, thigh_servo_angle=163.0, calf_servo_angle=180.0)
+        # fr = ServoAngles(leg_id=ServoAngles.FRONT_RIGHT, hip_servo_angle=99.0, thigh_servo_angle=174.0, calf_servo_angle=180.0)
 
         # servo_set = ServoAnglesSet(servo_angles_list=[fl, bl, br, fr])
         if servo_set != None:
