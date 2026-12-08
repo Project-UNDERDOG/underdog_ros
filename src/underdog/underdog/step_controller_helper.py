@@ -290,11 +290,19 @@ class StepControllerHelper():
         Move the pitch of the body closer to its target value
         limit it to its maximum.
         """
+        # Move body pitch closer to its target.
         increment = math.copysign(
             self._body_pitch_velocity * dt,
             self.target_pitch - self._body_pitch
         )
         self._body_pitch += increment
+        diff = self.target_pitch - self._body_pitch
+        if abs(diff) < increment:
+            self._body_pitch = self.target_pitch
+        else:
+            self._body_pitch += math.copysign(increment, diff)
+
+        # Clamp body pitch to its maximum.
         if abs(self._body_pitch) > self._max_body_pitch:
             self._body_pitch = math.copysign(
                 self._max_body_pitch, self._body_pitch
