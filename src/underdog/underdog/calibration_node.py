@@ -62,31 +62,24 @@ class CalibrationNode(Node):
         }
 
 
-        fl_p = FootPos(x=0, y=0, z=0)
-        bl_p = FootPos(x=0, y=0, z=0)
-        br_p = FootPos(x=0, y=0, z=0)
-        fr_p = FootPos(x=0, y=0, z=0)
-        fl_a = self.ik_helper.inverse_kinematics(fl_p)
-        bl_a = self.ik_helper.inverse_kinematics(bl_p)
-        br_a = self.ik_helper.inverse_kinematics(br_p)
-        fr_a = self.ik_helper.inverse_kinematics(fr_p)
-        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=fl_a.theta_1, theta_2=fl_a.theta_2, theta_3=fl_a.theta_3)          
-        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=bl_a.theta_1, theta_2=bl_a.theta_2, theta_3=bl_a.theta_3)  
-        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=br_a.theta_1, theta_2=br_a.theta_2, theta_3=br_a.theta_3) 
-        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=fr_a.theta_1, theta_2=fr_a.theta_2, theta_3=fr_a.theta_3)
+        fl = FootPosition(leg_id=FootPosition.FRONT_LEFT, foot_position=Point(x = 0, y = 0, z = 0))          
+        bl = FootPosition(leg_id=FootPosition.BACK_LEFT, foot_position=Point(x = 0, y = 0, z = 0))  
+        br = FootPosition(leg_id=FootPosition.BACK_RIGHT, foot_position=Point(x = 0, y = 0, z = 0)) 
+        fr = FootPosition(leg_id=FootPosition.FRONT_RIGHT, foot_position=Point(x = 0, y = 0, z = 0))
+        fp_set = FootPositionSet(foot_position_list=[fl, bl, br, fr])
+        set = self.calculate_leg_angles(fp_set)
 
         # fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=0)
         # bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
         # br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
         # fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
-        set = LegAnglesSet(leg_angles_list=[fl, bl, br, fr])
-
-        servo_set = self.convert_to_servo(set)
-        
-        # fl = ServoAngles(leg_id=ServoAngles.FRONT_LEFT, hip_servo_angle=89.0, thigh_servo_angle=3.0, calf_servo_angle=0.0)
-        # bl = ServoAngles(leg_id=ServoAngles.BACK_LEFT, hip_servo_angle=93.0, thigh_servo_angle=18.0, calf_servo_angle=7.0)
-        # br = ServoAngles(leg_id=ServoAngles.BACK_RIGHT, hip_servo_angle=97.0, thigh_servo_angle=163.0, calf_servo_angle=180.0)
-        # fr = ServoAngles(leg_id=ServoAngles.FRONT_RIGHT, hip_servo_angle=99.0, thigh_servo_angle=174.0, calf_servo_angle=180.0)
+        # set = LegAnglesSet(leg_angles_list=[fl, bl, br, fr])
+        if set is not None:
+            servo_set = self.convert_to_servo(set)
+        # fl = ServoAngles(leg_id=ServoAngles.FRONT_LEFT, hip_servo_angle=90.0, thigh_servo_angle=45.0, calf_servo_angle=48.0)
+        # bl = ServoAngles(leg_id=ServoAngles.BACK_LEFT, hip_servo_angle=90.0, thigh_servo_angle=90.0, calf_servo_angle=90.0)
+        # br = ServoAngles(leg_id=ServoAngles.BACK_RIGHT, hip_servo_angle=90.0, thigh_servo_angle=90.0, calf_servo_angle=90.0)
+        # fr = ServoAngles(leg_id=ServoAngles.FRONT_RIGHT, hip_servo_angle=90.0, thigh_servo_angle=90.0, calf_servo_angle=90.0)
 
         # servo_set = ServoAnglesSet(servo_angles_list=[fl, bl, br, fr])
         if servo_set != None:
