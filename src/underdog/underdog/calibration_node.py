@@ -8,6 +8,7 @@ import yaml
 
 from underdog.ik_helper import JointLimits, KinematicsHelper, IKSolverError, FootPos
 from underdog_interfaces.msg import FootPositionSet, FootPosition, ServoAngles, ServoAnglesSet, LegAngles, LegAnglesSet
+from geometry_msgs.msg import Point
 
 
 
@@ -60,10 +61,24 @@ class CalibrationNode(Node):
             ServoAngles.FRONT_RIGHT: config["servo_directions"]["FR"] 
         }
 
-        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-10), theta_3=deg2rad(-55))
-        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-70), theta_3=deg2rad(40))
-        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-10), theta_3=deg2rad(0))
-        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-10), theta_3=deg2rad(0))
+
+        fl_p = FootPos(x=0, y=0, z=0)
+        bl_p = FootPos(x=0, y=0, z=0)
+        br_p = FootPos(x=0, y=0, z=0)
+        fr_p = FootPos(x=0, y=0, z=0)
+        fl_a = self.ik_helper.inverse_kinematics(fl_p)
+        bl_a = self.ik_helper.inverse_kinematics(bl_p)
+        br_a = self.ik_helper.inverse_kinematics(br_p)
+        fr_a = self.ik_helper.inverse_kinematics(fr_p)
+        fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=fl_a.theta_1, theta_2=fl_a.theta_2, theta_3=fl_a.theta_3)          
+        bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=bl_a.theta_1, theta_2=bl_a.theta_2, theta_3=bl_a.theta_3)  
+        br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=br_a.theta_1, theta_2=br_a.theta_2, theta_3=br_a.theta_3) 
+        fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=fr_a.theta_1, theta_2=fr_a.theta_2, theta_3=fr_a.theta_3)
+
+        # fl = LegAngles(leg_id=LegAngles.FRONT_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=0)
+        # bl = LegAngles(leg_id=LegAngles.BACK_LEFT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
+        # br = LegAngles(leg_id=LegAngles.BACK_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
+        # fr = LegAngles(leg_id=LegAngles.FRONT_RIGHT, theta_1=deg2rad(0), theta_2=deg2rad(-50), theta_3=deg2rad(0))
         set = LegAnglesSet(leg_angles_list=[fl, bl, br, fr])
 
         servo_set = self.convert_to_servo(set)
