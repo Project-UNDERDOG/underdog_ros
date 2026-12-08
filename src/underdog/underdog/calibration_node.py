@@ -62,10 +62,10 @@ class CalibrationNode(Node):
         }
 
 
-        fl = FootPosition(leg_id=FootPosition.FRONT_LEFT, foot_position=Point(x = 0, y = 0, z = 0))          
-        bl = FootPosition(leg_id=FootPosition.BACK_LEFT, foot_position=Point(x = 0, y = 0, z = 0))  
-        br = FootPosition(leg_id=FootPosition.BACK_RIGHT, foot_position=Point(x = 0, y = 0, z = 0)) 
-        fr = FootPosition(leg_id=FootPosition.FRONT_RIGHT, foot_position=Point(x = 0, y = 0, z = 0))
+        fl = FootPosition(leg_id=FootPosition.FRONT_LEFT, foot_position=Point(x = 0.0, y = 0, z = 0.00))          
+        bl = FootPosition(leg_id=FootPosition.BACK_LEFT, foot_position=Point(x = -0.02, y = 0, z = -0.00))  
+        br = FootPosition(leg_id=FootPosition.BACK_RIGHT, foot_position=Point(x = -0.02, y = 0, z = 0.00)) 
+        fr = FootPosition(leg_id=FootPosition.FRONT_RIGHT, foot_position=Point(x = -0.02, y = 0, z = -0.00))
         fp_set = FootPositionSet(foot_position_list=[fl, bl, br, fr])
         set = self.calculate_leg_angles(fp_set)
 
