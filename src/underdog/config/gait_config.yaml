@@ -12,3 +12,5 @@ body_pitch_velocity: 0.3
 # to the center of oscillation of each foot in meters.
 balance_offset: -0.01
 
+# The ratio of the height of the step animation to half of the step length.
+step_height_scale: 1.0

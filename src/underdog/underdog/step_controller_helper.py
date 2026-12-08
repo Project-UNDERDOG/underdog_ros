@@ -27,6 +27,8 @@ class StepControllerHelper():
             can be changed by, measured in radians per second.
         _max_body_pitch (float): The maximum absolute value of body pitch.
         _cor_height (float): The height of the center of rotation of the robot in meters.
+        _step_height_scale (float): The ratio of the height of the step animation
+            to half of the step length.
     """
     QuadFootSet = namedtuple("QuadFootSet", ["fl", "bl", "br", "fr"])
 
@@ -57,6 +59,7 @@ class StepControllerHelper():
         self._body_pitch_velocity = config["body_pitch_velocity"]
         self._max_body_pitch = config["max_body_pitch"]
         self._cor_height = config["hip_height"]
+        self._step_height_scale = config["step_height_scale"]
 
     def get_trot_progress(self, time, offset):
         """
@@ -283,7 +286,7 @@ class StepControllerHelper():
         # Scale all x & y scalars by all_scale and update the z scalars.
         for foot in self.feet:
             foot.scale_xy_scalars(all_scale)
-            foot.update_z_scale()
+            foot.update_z_scale(self._step_height_scale)
 
     def increment_pitch(self, dt):
         """
@@ -424,15 +427,19 @@ class FootState():
         if self._x_scale > self._x_limit or self._y_scale > self._y_limit:
             raise ValueError("Scalar scaled outside of limit.")
 
-    def update_z_scale(self):
+    def update_z_scale(self, multiplier):
         """
-        Set z_scale to be the half the length of the step
+        Set z_scale to be the half the length of the step times a multiplier
         and clamp it to not exceed its limit.
+
+        Args:
+            multiplier (float): The ratio of the height of the step animation
+            to half of the step length.
         """
         self._z_scale = math.sqrt(
             self._y_scale * self._y_scale +
             self._x_scale * self._x_scale
-        )
+        ) * multiplier
         if self._z_scale > self._z_limit:
             self._z_scale = self._z_limit
 
