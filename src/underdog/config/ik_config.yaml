@@ -3,7 +3,7 @@ L2: 0.125
 L3: 0.115
 L4: 0.023
 solve_tol: 0.001
-hip_height: 0.22
+hip_height: 0.195
 limits:
   - -18
   - 18
@@ -12,10 +12,10 @@ limits:
   - -55
   - 40
 servo_centers:
-    FL: [89,83,88]
-    BL: [93,98,100]
-    BR: [97,83,88]
-    FR: [99,94,89] #TODO 
+    FL: [87,83,88]
+    BL: [97,98,100]
+    BR: [95,83,88]
+    FR: [97,94,89] #TODO 
 servo_offsets:
     FL: [0, -90, -90] 
     BL: [0, -90, -90] 

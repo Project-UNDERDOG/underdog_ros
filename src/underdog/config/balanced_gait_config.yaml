@@ -10,7 +10,7 @@ body_pitch_velocity: 0.3
 
 # The displacement in the x direction from each hip
 # to the center of oscillation of each foot in meters.
-balance_offset: 0.0
+balance_offset: -0.03
 
 # The unscaled default foot path where the step phase is one meter in total.
 # It is defined as the 2D points making up three cubic Bezier curves.
