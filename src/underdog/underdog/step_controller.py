@@ -3,11 +3,11 @@
 import yaml
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Header, Float32
-from geometry_msgs.msg import Twist, Point, PointStamped
+from std_msgs.msg import Float32
+from geometry_msgs.msg import Twist
+from ament_index_python.packages import get_package_share_directory
 from underdog.step_controller_helper import StepControllerHelper
 from underdog_interfaces.msg import FootPosition, FootPositionSet
-from ament_index_python.packages import get_package_share_directory
 
 class StepControllerNode(Node):
     """

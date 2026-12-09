@@ -36,8 +36,8 @@ pytest = ">=9.2.0,<10"
 [activation]
 scripts = ["install/setup.sh"]
 
-#[activation.env]
-#ROS_DOMAIN_ID = "16"
+[activation.env]
+ROS_DOMAIN_ID = "16"
 #RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
 
 
