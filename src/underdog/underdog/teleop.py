@@ -63,8 +63,8 @@ class TeleopNode(Node):
         self.states = {}
         self._gamepad_thread = threading.Thread(target=self.gamepad_listen, daemon=True)
         self._gamepad_thread.start()
-        self._key_thread = threading.Thread(target=self.key_listen, daemon=True)
-        self._key_thread.start()
+        #self._key_thread = threading.Thread(target=self.key_listen, daemon=True)
+        #self._key_thread.start()
 
     def run_loop(self):
         """
