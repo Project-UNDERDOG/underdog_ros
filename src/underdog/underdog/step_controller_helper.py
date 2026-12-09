@@ -17,7 +17,9 @@ class StepControllerHelper():
             if the scaling attributes are all one.
         _acceleration (float): The speed at which scalars can be changed by
             measured in meters per second per second.
-        _balance_offset: The displacement in the x direction from each hip
+        _x_balance_offset: The displacement in the x direction from each hip
+            to the center of oscillation of each foot in meters.
+        _y_balance_offset: The displacement in the y direction from each hip
             to the center of oscillation of each foot in meters.
         _body_pitch (float): The angle of the body in the y direction
             where 0 is facing forward, positive is head tilted down
@@ -60,7 +62,8 @@ class StepControllerHelper():
         )
         self._path = config["path"]
         self._acceleration = config["acceleration"]
-        self._balance_offset = config["balance_offset"]
+        self._x_balance_offset = config["x_balance_offset"]
+        self._y_balance_offset = config["y_balance_offset"]
         self.target_pitch = 0
         self._body_pitch = 0
         self._max_body_pitch = config["max_body_pitch"]
@@ -176,8 +179,8 @@ class StepControllerHelper():
 
         # Scale x, y, & z with their scaling attributes and return.
         position = Point()
-        position.x = xy * foot.x_scale + self._balance_offset
-        position.y = xy * foot.y_scale
+        position.x = xy * foot.x_scale + self._x_balance_offset
+        position.y = xy * foot.y_scale + self._y_balance_offset
         position.z = z * foot.z_scale
         return position
 

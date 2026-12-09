@@ -153,7 +153,7 @@ def main():
     gait_path = share_dir + '/config/gait_config.yaml'
     mechanical_path = share_dir + '/config/mechanical_config.yaml'
     ik_path = share_dir + '/config/ik_config.yaml'
-    animation_path = share_dir + '/config/foot_animation.yaml'
+    animation_path = share_dir + '/config/balanced_foot_animation.yaml'
 
     with open(gait_path, "r", encoding="utf-8") as file:
         gait_params = yaml.safe_load(file)
