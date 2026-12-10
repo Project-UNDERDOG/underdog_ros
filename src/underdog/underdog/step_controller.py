@@ -55,12 +55,14 @@ class StepControllerNode(Node):
         Args:
             msg (Twist): The command velocity of robot
             where linear.x = 1 means walk forward at 1 meter per second,
-            linear.y =  means strafe left at 1 meter per second,
+            linear.y = 1 means strafe left at 1 meter per second,
+            linear.z = 1 means prance with a height of 1 meter,
             and angular.z = 1 means turn left at 1 radian per second.
         """
         self.helper.set_target_vel(
             msg.linear.x, msg.linear.y, msg.angular.z
         )
+        self.helper.target_prance_height = msg.linear.z
 
     def handle_cmd_angle(self, msg):
         """

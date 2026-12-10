@@ -24,6 +24,8 @@ class TeleopNode(Node):
         max_z (float): The maximum absolute value of the command velocity's angular.z.
         max_pitch (float): The maximum absolute value of the command angle's y.
         max_roll (float): The maximum absolute value of the command angle's x.
+        prance_height (float): The additional height the robot's feet
+            will move by in the z direction while prancing.
         states (dict): The states of each button and joystick on the keyboard and controller.
     """
     JOYSTICK_TOLERANCE = 200
@@ -57,6 +59,7 @@ class TeleopNode(Node):
         self.max_z = config["max_z"]
         self.max_pitch = config["max_pitch"]
         self.max_roll = config["max_roll"]
+        self.prance_height = config["prance_height"]
 
         # Initialize the callback timer.
         self.timer = self.create_timer(0.1, self.run_loop)
@@ -84,6 +87,7 @@ class TeleopNode(Node):
             for update in get_gamepad():
                 if update.ev_type != "Sync":
                     self.states[update.code] = update.state
+                    #print(f"{update.code}: {update.state}")
 
     def key_listen(self):
         """
@@ -94,6 +98,7 @@ class TeleopNode(Node):
             for update in get_key():
                 if update.ev_type != "Misc":
                     self.states[update.code] = update.state
+                    #print(f"{update.code}: {update.state}")
 
     def get_state(self, key):
         """
@@ -146,6 +151,10 @@ class TeleopNode(Node):
             cmd_vel.linear.y = -(y_joy + self.JOYSTICK_TOLERANCE
                                  ) * self.NORMALIZE_JOYSTICK * self.max_y
 
+        # Update the linear.y value of the command velocity.
+        if self.get_state("KEY_LEFTSHIFT") or self.get_state("BTN_THUMBR"):
+            cmd_vel.linear.z = self.prance_height
+
         # Update the angular.z value of the command velocity.
         if self.get_state("KEY_Q"):
             cmd_vel.angular.z = self.max_z
@@ -185,9 +194,9 @@ class TeleopNode(Node):
         # Set its roll (x) value.
         roll_joy = self.get_state("ABS_X")
         if self.get_state("KEY_LEFT"):
-            cmd_angle.point.x = -self.max_roll
-        elif self.get_state("KEY_RIGHT"):
             cmd_angle.point.x = self.max_roll
+        elif self.get_state("KEY_RIGHT"):
+            cmd_angle.point.x = -self.max_roll
         elif roll_joy - self.JOYSTICK_TOLERANCE > 0:
             cmd_angle.point.x = -(roll_joy - self.JOYSTICK_TOLERANCE
                                 ) * self.NORMALIZE_JOYSTICK * self.max_roll

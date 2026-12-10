@@ -31,6 +31,8 @@ class StepControllerHelper():
         _max_body_roll (float): The maximum absolute value of body roll.
         _body_angle_velocity (float): The speed at which the body roll
             can be changed by, measured in radians per second.
+        _prance_height (float): The amount added to _z_scale after calculating it from x & y scale.
+        target_prance_height (float): The target value for _prance_height.
         _cor_height (float): The height of the center of rotation of the robot in meters.
         _step_height_scale (float): The ratio of the height of the step animation
             to half of the step length.
@@ -66,6 +68,8 @@ class StepControllerHelper():
         self._body_roll = 0
         self._max_body_roll = config["max_body_roll"]
         self._body_angle_velocity = config["body_angle_velocity"]
+        self._prance_height = 0.0
+        self.target_prance_height = 0.0
         self._cor_height = config["hip_height"]
         self._step_height_scale = config["step_height_scale"]
 
@@ -310,7 +314,19 @@ class StepControllerHelper():
         # Scale all x & y scalars by all_scale and update the z scalars.
         for foot in self.feet:
             foot.scale_xy_scalars(all_scale)
-            foot.update_z_scale(self._step_height_scale)
+            foot.update_z_scale(self._step_height_scale, self._prance_height)
+
+        # Move prance height closer to its target.
+        increment = math.copysign(
+            self._acceleration * dt,
+            self.target_prance_height - self._prance_height
+        )
+        self._prance_height += increment
+        diff = self.target_prance_height - self._prance_height
+        if abs(diff) < increment:
+            self._prance_height = self.target_prance_height
+        else:
+            self._prance_height += math.copysign(increment, diff)        
 
     def increment_angle(self, dt):
         """
@@ -399,8 +415,8 @@ class FootState():
         _x_scale (float): The amount the foot path is scaled in the x direction.
         _y_scale (float): The amount the foot path is scaled in the y direction.
         _z_scale (float): The amount the foot path is scaled in the z direction.
-        x_target (float): The target value for x_scale.
-        y_target (float): The target value for y_scale.
+        x_target (float): The target value for _x_scale.
+        y_target (float): The target value for _y_scale.
         _x_offset (float): The distance from the robot's center of rotation to
         the foot's center of oscillation in the x direction.
         _y_offset (float): The distance from the robot's center of rotation to
@@ -476,19 +492,20 @@ class FootState():
         if self._x_scale > self._x_limit or self._y_scale > self._y_limit:
             raise ValueError("Scalar scaled outside of limit.")
 
-    def update_z_scale(self, multiplier):
+    def update_z_scale(self, multiplier, addition):
         """
         Set z_scale to be the half the length of the step times a multiplier
-        and clamp it to not exceed its limit.
+        plus an addition and clamp it to not exceed its limit.
 
         Args:
             multiplier (float): The ratio of the height of the step animation
             to half of the step length.
+            addition (float): The amount to add to the step height after multiplying it.
         """
         self._z_scale = math.sqrt(
             self._y_scale * self._y_scale +
             self._x_scale * self._x_scale
-        ) * multiplier
+        ) * multiplier + addition
         if self._z_scale > self._z_limit:
             self._z_scale = self._z_limit
 
