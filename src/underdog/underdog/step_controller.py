@@ -3,8 +3,7 @@
 import yaml
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Float32
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import Twist, PointStamped
 from ament_index_python.packages import get_package_share_directory
 from underdog.step_controller_helper import StepControllerHelper
 from underdog_interfaces.msg import FootPosition, FootPositionSet
@@ -32,8 +31,8 @@ class StepControllerNode(Node):
             Twist, "cmd_vel", self.handle_cmd_vel, 10)
 
         # Subscribe to the command pitch.
-        self.cmd_pitch_subscriber = self.create_subscription(
-            Float32, "cmd_pitch", self.handle_cmd_pitch, 10
+        self.cmd_angle_subscriber = self.create_subscription(
+            PointStamped, "cmd_angle", self.handle_cmd_angle, 10
         )
 
         # Publish the foot positions.
@@ -63,16 +62,15 @@ class StepControllerNode(Node):
             msg.linear.x, msg.linear.y, msg.angular.z
         )
 
-    def handle_cmd_pitch(self, msg):
+    def handle_cmd_angle(self, msg):
         """
-        Update the target body pitch to match the command pitch.
+        Update the target body angles to match the command angle.
 
         Args:
-            msg (Float32): The command pitch where 0 is facing forward,
-            positive is head tilted up and negative is head tilted down,
-            measured in radians.
+            msg (PointStamped): The command angle of the body.
         """
-        self.helper.target_pitch = msg.data
+        self.helper.target_pitch = msg.point.y
+        self.helper.target_roll = msg.point.x
 
     def run_loop(self):
         """
@@ -86,7 +84,7 @@ class StepControllerNode(Node):
         if dt > 0.014:
             self.get_logger().warn(f"Warning! Step controller node took {dt} seconds to loop")
         self.helper.increment_velocity(dt)
-        self.helper.increment_pitch(dt)
+        self.helper.increment_angle(dt)
 
         # Publish the foot positions
         self.publish_foot_position()

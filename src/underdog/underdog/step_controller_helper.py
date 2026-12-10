@@ -23,9 +23,14 @@ class StepControllerHelper():
             where 0 is facing forward, positive is head tilted down
             and negative is head tilted up, measured in radians.
         target_pitch (float): The target value for body pitch.
-        _body_pitch_velocity (float): The speed at which the body pitch
-            can be changed by, measured in radians per second.
         _max_body_pitch (float): The maximum absolute value of body pitch.
+        _body_roll (float): The angle of the body in the x direction
+            where 0 is straight, positive is right tilted down
+            and negative is right tilted up, measured in radians.
+        target_roll (float): The target value for body roll.
+        _max_body_roll (float): The maximum absolute value of body roll.
+        _body_angle_velocity (float): The speed at which the body roll
+            can be changed by, measured in radians per second.
         _cor_height (float): The height of the center of rotation of the robot in meters.
         _step_height_scale (float): The ratio of the height of the step animation
             to half of the step length.
@@ -56,8 +61,11 @@ class StepControllerHelper():
         self._balance_offset = config["balance_offset"]
         self.target_pitch = 0
         self._body_pitch = 0
-        self._body_pitch_velocity = config["body_pitch_velocity"]
         self._max_body_pitch = config["max_body_pitch"]
+        self.target_roll = 0
+        self._body_roll = 0
+        self._max_body_roll = config["max_body_roll"]
+        self._body_angle_velocity = config["body_angle_velocity"]
         self._cor_height = config["hip_height"]
         self._step_height_scale = config["step_height_scale"]
 
@@ -192,15 +200,23 @@ class StepControllerHelper():
         br_pos = self.interpolate_bezier(t1, self.feet.br)
         fr_pos = self.interpolate_bezier(t2, self.feet.fr)
 
-        # Rotate each foot position to account for the pitch of the body.
-        fl_pos = self.rotate_point_y(
-            fl_pos, self._body_pitch, -self.feet.fl.x_offset, self._cor_height)
-        bl_pos = self.rotate_point_y(
-            bl_pos, self._body_pitch, -self.feet.bl.x_offset, self._cor_height)
-        br_pos = self.rotate_point_y(
-            br_pos, self._body_pitch, -self.feet.br.x_offset, self._cor_height)
-        fr_pos = self.rotate_point_y(
-            fr_pos, self._body_pitch, -self.feet.fr.x_offset, self._cor_height)
+        # Rotate each foot position to account for the angle of the body.
+        fl_pos = self.rotate_point(
+            fl_pos, self._body_pitch, self._body_roll,
+            -self.feet.fl.x_offset, -self.feet.fl.y_offset, self._cor_height
+        )
+        bl_pos = self.rotate_point(
+            bl_pos, self._body_pitch, self._body_roll,
+            -self.feet.bl.x_offset, -self.feet.bl.y_offset, self._cor_height
+        )
+        br_pos = self.rotate_point(
+            br_pos, self._body_pitch, self._body_roll,
+            -self.feet.br.x_offset, -self.feet.br.y_offset, self._cor_height
+        )
+        fr_pos = self.rotate_point(
+            fr_pos, self._body_pitch, self._body_roll,
+            -self.feet.fr.x_offset, -self.feet.fr.y_offset, self._cor_height
+        )
 
         # Return them as a tuple.
         return (fl_pos, bl_pos, br_pos, fr_pos)
@@ -230,15 +246,23 @@ class StepControllerHelper():
         br_pos = self.interpolate_bezier(tbr, self.feet.br)
         fr_pos = self.interpolate_bezier(tfr, self.feet.fr)
 
-        # Rotate each foot position to account for the pitch of the body.
-        fl_pos = self.rotate_point_y(
-            fl_pos, self._body_pitch, -self.feet.fl.x_offset, self._cor_height)
-        bl_pos = self.rotate_point_y(
-            bl_pos, self._body_pitch, -self.feet.bl.x_offset, self._cor_height)
-        br_pos = self.rotate_point_y(
-            br_pos, self._body_pitch, -self.feet.br.x_offset, self._cor_height)
-        fr_pos = self.rotate_point_y(
-            fr_pos, self._body_pitch, -self.feet.fr.x_offset, self._cor_height)
+        # Rotate each foot position to account for the angle of the body.
+        fl_pos = self.rotate_point(
+            fl_pos, self._body_pitch, self._body_roll,
+            -self.feet.fl.x_offset, -self.feet.fl.y_offset, self._cor_height
+        )
+        bl_pos = self.rotate_point(
+            bl_pos, self._body_pitch, self._body_roll,
+            -self.feet.bl.x_offset, -self.feet.bl.y_offset, self._cor_height
+        )
+        br_pos = self.rotate_point(
+            br_pos, self._body_pitch, self._body_roll,
+            -self.feet.br.x_offset, -self.feet.br.y_offset, self._cor_height
+        )
+        fr_pos = self.rotate_point(
+            fr_pos, self._body_pitch, self._body_roll,
+            -self.feet.fr.x_offset, -self.feet.fr.y_offset, self._cor_height
+        )
 
         # Return them as a tuple.
         return (fl_pos, bl_pos, br_pos, fr_pos)
@@ -288,14 +312,14 @@ class StepControllerHelper():
             foot.scale_xy_scalars(all_scale)
             foot.update_z_scale(self._step_height_scale)
 
-    def increment_pitch(self, dt):
+    def increment_angle(self, dt):
         """
-        Move the pitch of the body closer to its target value
-        limit it to its maximum.
+        Move the angle of the body closer to its target values
+        limit it to its maxima.
         """
         # Move body pitch closer to its target.
         increment = math.copysign(
-            self._body_pitch_velocity * dt,
+            self._body_angle_velocity * dt,
             self.target_pitch - self._body_pitch
         )
         self._body_pitch += increment
@@ -311,14 +335,34 @@ class StepControllerHelper():
                 self._max_body_pitch, self._body_pitch
             )
 
-    def rotate_point_y(self, point, angle, cor_x, cor_z):
+        # Move body roll closer to its target.
+        increment = math.copysign(
+            self._body_angle_velocity * dt,
+            self.target_roll - self._body_roll
+        )
+        self._body_roll += increment
+        diff = self.target_roll - self._body_roll
+        if abs(diff) < increment:
+            self._body_roll = self.target_roll
+        else:
+            self._body_roll += math.copysign(increment, diff)
+
+        # Clamp body roll to its maximum.
+        if abs(self._body_roll) > self._max_body_roll:
+            self._body_roll = math.copysign(
+                self._max_body_roll, self._body_roll
+            )
+
+    def rotate_point(self, point, pitch, roll, cor_x, cor_y, cor_z):
         """
-        Rotate a point in the y plane with a specified angle and center of rotation.
+        Rotate a point with specified pitch and roll angles and center of rotation.
 
         Args:
             point (Point): The point to rotate.
-            angle (float): The angle to rotate it by in the y direction.
+            pitch (float): The angle to rotate it by in the y direction.
+            roll (float): The angle to rotate it by in the x direction.
             cor_x (float): The x component of the center of rotation.
+            cor_y (float): The y component of the center of rotation.
             cor_z (float): The z component of the center of rotation.
 
         Returns:
@@ -326,19 +370,24 @@ class StepControllerHelper():
         """
         # Translate the x and z coordinates of the point so the COR is at the origin.
         translated_x = point.x - cor_x
+        translated_y = point.y - cor_y
         translated_z = point.z - cor_z
 
         # Rotate the point about the origin.
-        sin = math.sin(angle)
-        cos = math.cos(angle)
-        rotated_x = translated_x * cos - translated_z * sin
-        rotated_z = translated_x * sin + translated_z * cos
+        sin_pitch = math.sin(pitch)
+        cos_pitch = math.cos(pitch)
+        sin_roll = math.sin(roll)
+        cos_roll = math.cos(roll)
+        pitched_x = translated_x * cos_pitch - translated_z * sin_pitch
+        pitched_z = translated_x * sin_pitch + translated_z * cos_pitch
+        rolled_y = translated_y * cos_roll - pitched_z * sin_roll
+        rolled_pitched_z = translated_y * sin_roll + pitched_z * cos_roll
 
-        # Translate the x and z coordinates back and return the result.
+        # Translate the x, y, and z coordinates back and return the result.
         return Point(
-            x = rotated_x + cor_x,
-            y = point.y,
-            z = rotated_z + cor_z
+            x = pitched_x + cor_x,
+            y = rolled_y + cor_y,
+            z = rolled_pitched_z + cor_z
         )
 
 

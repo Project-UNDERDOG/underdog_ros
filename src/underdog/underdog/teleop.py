@@ -7,8 +7,7 @@ import threading
 from inputs import get_key, get_gamepad
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Float32
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import Twist, PointStamped
 from ament_index_python.packages import get_package_share_directory
 
 class TeleopNode(Node):
@@ -23,11 +22,13 @@ class TeleopNode(Node):
         max_x (float): The maximum absolute value of the command velocity's linear.x.
         max_y (float): The maximum absolute value of the command velocity's linear.y.
         max_z (float): The maximum absolute value of the command velocity's angular.z.
-        max_pitch (float): The maximum absolute value of the command pitch.
+        max_pitch (float): The maximum absolute value of the command angle's y.
+        max_roll (float): The maximum absolute value of the command angle's x.
         states (dict): The states of each button and joystick on the keyboard and controller.
     """
     JOYSTICK_TOLERANCE = 200
     NORMALIZE_JOYSTICK = 1.0 / (32768 - JOYSTICK_TOLERANCE)
+    NORMALIZE_TRIGGER = 1.0 / 255
 
     def __init__(self, config):
         """
@@ -46,8 +47,8 @@ class TeleopNode(Node):
         )
 
         # Initialize the command pitch publisher.
-        self.cmd_pitch_pub = self.create_publisher(
-            Float32, "cmd_pitch", 10
+        self.cmd_angle_pub = self.create_publisher(
+            PointStamped, "cmd_angle", 10
         )
 
         # Initialize the maximum speeds.
@@ -55,6 +56,7 @@ class TeleopNode(Node):
         self.max_y = config["max_y"]
         self.max_z = config["max_z"]
         self.max_pitch = config["max_pitch"]
+        self.max_roll = config["max_roll"]
 
         # Initialize the callback timer.
         self.timer = self.create_timer(0.1, self.run_loop)
@@ -71,7 +73,7 @@ class TeleopNode(Node):
         Publish the command velocity and pitch.
         """
         self.publish_cmd_vel()
-        self.publish_cmd_pitch()
+        self.publish_cmd_angle()
 
     def gamepad_listen(self):
         """
@@ -145,39 +147,55 @@ class TeleopNode(Node):
                                  ) * self.NORMALIZE_JOYSTICK * self.max_y
 
         # Update the angular.z value of the command velocity.
-        z_joy = self.get_state("ABS_X") # The joystick value that controls angular.z.
         if self.get_state("KEY_Q"):
             cmd_vel.angular.z = self.max_z
         elif self.get_state("KEY_E"):
             cmd_vel.angular.z = -self.max_z
-        elif z_joy - self.JOYSTICK_TOLERANCE > 0:
-            cmd_vel.angular.z = -(z_joy - self.JOYSTICK_TOLERANCE
-                                  ) * self.NORMALIZE_JOYSTICK * self.max_z
-        elif z_joy + self.JOYSTICK_TOLERANCE < 0:
-            cmd_vel.angular.z = -(z_joy + self.JOYSTICK_TOLERANCE
-                                  ) * self.NORMALIZE_JOYSTICK * self.max_z
+        else:
+            cmd_vel.angular.z += (
+                self.get_state("ABS_Z") * self.NORMALIZE_TRIGGER
+            )
+            cmd_vel.angular.z -= (
+                self.get_state("ABS_RZ") * self.NORMALIZE_TRIGGER
+            )
 
         # Publish the command velocity.
         self.cmd_vel_pub.publish(cmd_vel)
 
-    def publish_cmd_pitch(self):
+    def publish_cmd_angle(self):
         """
-        Update the command pitch with the state of the keyboard and controller.
+        Update the command angle with the state of the keyboard and controller.
         """
-        cmd_pitch = Float32()
+        # Make a point stamped.
+        cmd_angle = PointStamped()
+
+        # Set its pitch (y) value.
         pitch_joy = self.get_state("ABS_Y")
         if self.get_state("KEY_UP"):
-            cmd_pitch.data = -self.max_pitch
+            cmd_angle.point.y = -self.max_pitch
         elif self.get_state("KEY_DOWN"):
-            cmd_pitch.data = self.max_pitch
+            cmd_angle.point.y = self.max_pitch
         elif pitch_joy - self.JOYSTICK_TOLERANCE > 0:
-            cmd_pitch.data = -(pitch_joy - self.JOYSTICK_TOLERANCE
+            cmd_angle.point.y = -(pitch_joy - self.JOYSTICK_TOLERANCE
                                ) * self.NORMALIZE_JOYSTICK * self.max_pitch
         elif pitch_joy + self.JOYSTICK_TOLERANCE < 0:
-            cmd_pitch.data = -(pitch_joy + self.JOYSTICK_TOLERANCE
+            cmd_angle.point.y = -(pitch_joy + self.JOYSTICK_TOLERANCE
                                ) * self.NORMALIZE_JOYSTICK * self.max_pitch
 
-        self.cmd_pitch_pub.publish(cmd_pitch)
+        # Set its roll (x) value.
+        roll_joy = self.get_state("ABS_X")
+        if self.get_state("KEY_LEFT"):
+            cmd_angle.point.x = -self.max_roll
+        elif self.get_state("KEY_RIGHT"):
+            cmd_angle.point.x = self.max_roll
+        elif roll_joy - self.JOYSTICK_TOLERANCE > 0:
+            cmd_angle.point.x = -(roll_joy - self.JOYSTICK_TOLERANCE
+                                ) * self.NORMALIZE_JOYSTICK * self.max_roll
+        elif roll_joy + self.JOYSTICK_TOLERANCE < 0:
+            cmd_angle.point.x = -(roll_joy + self.JOYSTICK_TOLERANCE
+                                ) * self.NORMALIZE_JOYSTICK * self.max_roll
+
+        self.cmd_angle_pub.publish(cmd_angle)
 
 
 def main():
