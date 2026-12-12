@@ -28,7 +28,7 @@ class TeleopNode(Node):
             will move by in the z direction while prancing.
         states (dict): The states of each button and joystick on the keyboard and controller.
     """
-    JOYSTICK_TOLERANCE = 200
+    JOYSTICK_TOLERANCE = 300
     NORMALIZE_JOYSTICK = 1.0 / (32768 - JOYSTICK_TOLERANCE)
     NORMALIZE_TRIGGER = 1.0 / 255
 
@@ -162,10 +162,10 @@ class TeleopNode(Node):
             cmd_vel.angular.z = -self.max_z
         else:
             cmd_vel.angular.z += (
-                self.get_state("ABS_Z") * self.NORMALIZE_TRIGGER
+                self.get_state("ABS_Z") * self.max_z * self.NORMALIZE_TRIGGER
             )
             cmd_vel.angular.z -= (
-                self.get_state("ABS_RZ") * self.NORMALIZE_TRIGGER
+                self.get_state("ABS_RZ") * self.max_z * self.NORMALIZE_TRIGGER
             )
 
         # Publish the command velocity.
@@ -181,9 +181,9 @@ class TeleopNode(Node):
         # Set its pitch (y) value.
         pitch_joy = self.get_state("ABS_Y")
         if self.get_state("KEY_UP"):
-            cmd_angle.point.y = -self.max_pitch
-        elif self.get_state("KEY_DOWN"):
             cmd_angle.point.y = self.max_pitch
+        elif self.get_state("KEY_DOWN"):
+            cmd_angle.point.y = -self.max_pitch
         elif pitch_joy - self.JOYSTICK_TOLERANCE > 0:
             cmd_angle.point.y = -(pitch_joy - self.JOYSTICK_TOLERANCE
                                ) * self.NORMALIZE_JOYSTICK * self.max_pitch
