@@ -1,20 +1,20 @@
 # The number of step periods that happen per second.
 # The number of full strides per foot will be half of this.
-t_scale: 1.0
+t_scale: 1.25
 
 # The maximum rate at which the velocity of the step phase can change in m/s.
-acceleration: 0.1
+acceleration: 0.05
 
 # The maximum rate at which the angle of the body in any one direction can change in rad/s.
-body_angle_velocity: 0.3
+body_angle_velocity: 0.5
 
 # The displacement in the x direction from each hip
 # to the center of oscillation of each foot in meters.
-x_balance_offset: -0.015
+x_balance_offset: -0.005
 
 # The displacement in the x direction from each hip
 # to the center of oscillation of each foot in meters.
-y_balance_offset: -0.0
+y_balance_offset: 0.005
 
 # The ratio of the height of the step animation to half of the step length.
-step_height_scale: 1.5
+step_height_scale: 2

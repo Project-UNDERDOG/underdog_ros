@@ -3,7 +3,7 @@ L2: 0.125
 L3: 0.105
 L4: 0.04
 solve_tol: 0.001
-hip_height: 0.195
+hip_height: 0.2
 limits:
   - -18
   - 18
