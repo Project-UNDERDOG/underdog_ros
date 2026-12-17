@@ -15,9 +15,11 @@ ros-clean = "rm -r build install log"
 underdog = { cmd = "ros2 run underdog {{node}}", "args" = [{"arg"= "node"}] }
 test = "pytest -v --tb=short src/underdog"
 # Connect to a physical Neato: pixi run connect-neato 192.168.XXX.XXX
-teleop = "ros2 run teleop_twist_keyboard teleop_twist_keyboard"
+teleop-old = "ros2 run teleop_twist_keyboard teleop_twist_keyboard"
+teleop = "ros2 run underdog teleop"
 rviz = "ros2 run rviz2 rviz2 -d src/underdog/rviz/underdog_rviz.rviz"
 rqt = "ros2 run rqt_gui rqt_gui"
+launch = "ros2 launch underdog main.py"
 
 [dependencies]
 ros-jazzy-desktop = ">=0.11.0,<0.12"

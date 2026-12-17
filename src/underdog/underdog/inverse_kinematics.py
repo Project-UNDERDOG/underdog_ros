@@ -61,7 +61,11 @@ class InverseKinematicsNode(Node):
         }
 
     def handel_foot_positions(self, msg: FootPositionSet):
-        leg_angle_set = self.calculate_leg_angles(msg)
+        try:
+            leg_angle_set = self.calculate_leg_angles(msg)
+        except ValueError:
+            self.get_logger().error("ValueError on leg angle calcs, ignoring...")
+            leg_angle_set = None
         if leg_angle_set is not None:
             self.publish_leg_angles(leg_angle_set)
             servo_angle_set = self.convert_to_servo(leg_angle_set)
