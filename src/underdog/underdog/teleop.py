@@ -26,9 +26,10 @@ class TeleopNode(Node):
         max_roll (float): The maximum absolute value of the command angle's x.
         prance_height (float): The additional height the robot's feet
             will move by in the z direction while prancing.
+        gamepad_e_stop (bool): Is the controller disabled?
         states (dict): The states of each button and joystick on the keyboard and controller.
     """
-    JOYSTICK_TOLERANCE = 200
+    JOYSTICK_TOLERANCE = 300
     NORMALIZE_JOYSTICK = 1.0 / (32768 - JOYSTICK_TOLERANCE)
     NORMALIZE_TRIGGER = 1.0 / 255
 
@@ -61,6 +62,9 @@ class TeleopNode(Node):
         self.max_roll = config["max_roll"]
         self.prance_height = config["prance_height"]
 
+        # Enable the controller.
+        self.gamepad_e_stop = False
+
         # Initialize the callback timer.
         self.timer = self.create_timer(0.1, self.run_loop)
 
@@ -68,13 +72,20 @@ class TeleopNode(Node):
         self.states = {}
         self._gamepad_thread = threading.Thread(target=self.gamepad_listen, daemon=True)
         self._gamepad_thread.start()
-        #self._key_thread = threading.Thread(target=self.key_listen, daemon=True)
-        #self._key_thread.start()
+        self._key_thread = threading.Thread(target=self.key_listen, daemon=True)
+        self._key_thread.start()
 
     def run_loop(self):
         """
         Publish the command velocity and pitch.
         """
+        # Check if the E stop has been pressed.
+        if self.get_state("KEY_BACKSPACE"):
+            self.gamepad_e_stop = True
+        elif self.get_state("KEY_ENTER"):
+            self.gamepad_e_stop = False
+
+        # Publish the command velocity and angle.
         self.publish_cmd_vel()
         self.publish_cmd_angle()
 
@@ -131,6 +142,8 @@ class TeleopNode(Node):
             cmd_vel.linear.x = self.max_x
         elif self.get_state("KEY_S"):
             cmd_vel.linear.x = -self.max_x
+        elif self.gamepad_e_stop:
+            pass
         elif x_joy - self.JOYSTICK_TOLERANCE > 0:
             cmd_vel.linear.x = -(x_joy - self.JOYSTICK_TOLERANCE
                                  ) * self.NORMALIZE_JOYSTICK * self.max_x
@@ -144,6 +157,8 @@ class TeleopNode(Node):
             cmd_vel.linear.y = self.max_y
         elif self.get_state("KEY_D"):
             cmd_vel.linear.y = -self.max_y
+        elif self.gamepad_e_stop:
+            pass
         elif y_joy - self.JOYSTICK_TOLERANCE > 0:
             cmd_vel.linear.y = -(y_joy - self.JOYSTICK_TOLERANCE
                                  ) * self.NORMALIZE_JOYSTICK * self.max_y
@@ -151,8 +166,10 @@ class TeleopNode(Node):
             cmd_vel.linear.y = -(y_joy + self.JOYSTICK_TOLERANCE
                                  ) * self.NORMALIZE_JOYSTICK * self.max_y
 
-        # Update the linear.y value of the command velocity.
-        if self.get_state("KEY_LEFTSHIFT") or self.get_state("BTN_THUMBR"):
+        # Update the linear.z value of the command velocity.
+        if self.get_state("KEY_LEFTSHIFT") or (
+            self.get_state("BTN_THUMBR") and not self.gamepad_e_stop
+        ):
             cmd_vel.linear.z = self.prance_height
 
         # Update the angular.z value of the command velocity.
@@ -160,12 +177,14 @@ class TeleopNode(Node):
             cmd_vel.angular.z = self.max_z
         elif self.get_state("KEY_E"):
             cmd_vel.angular.z = -self.max_z
+        elif self.gamepad_e_stop:
+            pass
         else:
             cmd_vel.angular.z += (
-                self.get_state("ABS_Z") * self.NORMALIZE_TRIGGER
+                self.get_state("ABS_Z") * self.max_z * self.NORMALIZE_TRIGGER
             )
             cmd_vel.angular.z -= (
-                self.get_state("ABS_RZ") * self.NORMALIZE_TRIGGER
+                self.get_state("ABS_RZ") * self.max_z * self.NORMALIZE_TRIGGER
             )
 
         # Publish the command velocity.
@@ -181,9 +200,11 @@ class TeleopNode(Node):
         # Set its pitch (y) value.
         pitch_joy = self.get_state("ABS_Y")
         if self.get_state("KEY_UP"):
-            cmd_angle.point.y = -self.max_pitch
-        elif self.get_state("KEY_DOWN"):
             cmd_angle.point.y = self.max_pitch
+        elif self.get_state("KEY_DOWN"):
+            cmd_angle.point.y = -self.max_pitch
+        elif self.gamepad_e_stop:
+            pass
         elif pitch_joy - self.JOYSTICK_TOLERANCE > 0:
             cmd_angle.point.y = -(pitch_joy - self.JOYSTICK_TOLERANCE
                                ) * self.NORMALIZE_JOYSTICK * self.max_pitch
@@ -197,6 +218,8 @@ class TeleopNode(Node):
             cmd_angle.point.x = self.max_roll
         elif self.get_state("KEY_RIGHT"):
             cmd_angle.point.x = -self.max_roll
+        elif self.gamepad_e_stop:
+            pass
         elif roll_joy - self.JOYSTICK_TOLERANCE > 0:
             cmd_angle.point.x = -(roll_joy - self.JOYSTICK_TOLERANCE
                                 ) * self.NORMALIZE_JOYSTICK * self.max_roll
