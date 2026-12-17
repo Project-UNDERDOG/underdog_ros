@@ -66,13 +66,14 @@ class StepControllerNode(Node):
 
     def handle_cmd_angle(self, msg):
         """
-        Update the target body angles to match the command angle.
+        Update the target body angles and stoop height to match the command angle.
 
         Args:
             msg (PointStamped): The command angle of the body.
         """
         self.helper.target_pitch = msg.point.y
         self.helper.target_roll = msg.point.x
+        self.helper.target_stoop_height = msg.point.z
 
     def run_loop(self):
         """

@@ -35,6 +35,8 @@ class StepControllerHelper():
             can be changed by, measured in radians per second.
         _prance_height (float): The amount added to _z_scale after calculating it from x & y scale.
         target_prance_height (float): The target value for _prance_height.
+        _stoop_height (float): The amount the z value is increased on each foot before publishing.
+        target_stoop_height (float): The target value for _stoop_height.
         _cor_height (float): The height of the center of rotation of the robot in meters.
         _step_height_scale (float): The ratio of the height of the step animation
             to half of the step length.
@@ -73,6 +75,8 @@ class StepControllerHelper():
         self._body_angle_velocity = config["body_angle_velocity"]
         self._prance_height = 0.0
         self.target_prance_height = 0.0
+        self._stoop_height = 0.0
+        self.target_stoop_height = 0.0
         self._cor_height = config["hip_height"]
         self._step_height_scale = config["step_height_scale"]
 
@@ -181,7 +185,7 @@ class StepControllerHelper():
         position = Point()
         position.x = xy * foot.x_scale + self._x_balance_offset
         position.y = xy * foot.y_scale + self._y_balance_offset
-        position.z = z * foot.z_scale
+        position.z = z * foot.z_scale + self._stoop_height
         return position
 
     def trot(self, time):
@@ -329,7 +333,7 @@ class StepControllerHelper():
         if abs(diff) < increment:
             self._prance_height = self.target_prance_height
         else:
-            self._prance_height += math.copysign(increment, diff)        
+            self._prance_height += math.copysign(increment, diff)
 
     def increment_angle(self, dt):
         """
@@ -371,6 +375,18 @@ class StepControllerHelper():
             self._body_roll = math.copysign(
                 self._max_body_roll, self._body_roll
             )
+
+        # Move stoop height closer to its target.
+        increment = math.copysign(
+            self._acceleration * dt,
+            self.target_stoop_height - self._stoop_height
+        )
+        self._stoop_height += increment
+        diff = self.target_stoop_height - self._stoop_height
+        if abs(diff) < increment:
+            self._stoop_height = self.target_stoop_height
+        else:
+            self._stoop_height += math.copysign(increment, diff)
 
     def rotate_point(self, point, pitch, roll, cor_x, cor_y, cor_z):
         """

@@ -26,6 +26,7 @@ class TeleopNode(Node):
         max_roll (float): The maximum absolute value of the command angle's x.
         prance_height (float): The additional height the robot's feet
             will move by in the z direction while prancing.
+        stoop_height (float): How much lower the robot will go when it stoops down.
         gamepad_e_stop (bool): Is the controller disabled?
         states (dict): The states of each button and joystick on the keyboard and controller.
     """
@@ -61,6 +62,7 @@ class TeleopNode(Node):
         self.max_pitch = config["max_pitch"]
         self.max_roll = config["max_roll"]
         self.prance_height = config["prance_height"]
+        self.stoop_height = config["stoop_height"]
 
         # Enable the controller.
         self.gamepad_e_stop = False
@@ -226,6 +228,12 @@ class TeleopNode(Node):
         elif roll_joy + self.JOYSTICK_TOLERANCE < 0:
             cmd_angle.point.x = -(roll_joy + self.JOYSTICK_TOLERANCE
                                 ) * self.NORMALIZE_JOYSTICK * self.max_roll
+
+        # Set its height (z) value.
+        if self.get_state("KEY_RIGHTSHIFT") or (
+            self.get_state("BTN_THUMBL") and not self.gamepad_e_stop
+        ):
+            cmd_angle.point.z = self.stoop_height
 
         self.cmd_angle_pub.publish(cmd_angle)
 
