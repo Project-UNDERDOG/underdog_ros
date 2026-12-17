@@ -26,6 +26,8 @@ class JointAngleSender(Node):
         self.current_pulse_widths = [1500] * 12  # initialize with mid-range pulse widths
         self.serial_recovery_timer = self.create_timer(1.0, self.check_serial_connection)
 
+        self.last_voltage_time = self.get_clock().now()
+
     def check_serial_connection(self):
         if not self.ser.is_open:
             self.get_logger().error(f"Serial port {self.serial_port} is closed. Attempting to reopen.")
@@ -53,9 +55,8 @@ class JointAngleSender(Node):
     # [24]: flags byte (bit 0: voltage read request, others: reserved)
     # [25-26]: uint16_t CRC checksum (little-endian)
     # RX: [0-1]: uint16_t voltage (little-endian)
-
     def on_servo_angles(self, msg: ServoAnglesSet):
-        self.get_logger().info(f"Received {len(msg.servo_angles_list)} legs worth of servo angles")
+        # self.get_logger().info(f"Received {len(msg.servo_angles_list)} legs worth of servo angles")
         PKT_OFFSETS = [ServoAngles.FRONT_LEFT, ServoAngles.FRONT_RIGHT, ServoAngles.BACK_LEFT, ServoAngles.BACK_RIGHT]
         for leg_angles in msg.servo_angles_list:
             leg_index = leg_angles.leg_id
@@ -72,8 +73,12 @@ class JointAngleSender(Node):
         for pw in self.current_pulse_widths:
             data += struct.pack('<H', pw)
 
-        # add flags byte (0 for now)
-        data.append(0)
+        flags = 0
+        # add flags request voltage bit every 500 ms
+        if (self.get_clock().now() - self.last_voltage_time).nanoseconds > 500e6:
+            self.last_voltage_time = self.get_clock().now()
+            flags = 1 
+        data.append(flags)
 
         # calculate CRC16 checksum
         crc = self.calculate_crc16(data)
@@ -100,9 +105,14 @@ class JointAngleSender(Node):
                 return
             # decode with COBS
             try:
-                decoded_data = cobs.decode(data)
+                if len(data) > 1:
+                    decoded_data = cobs.decode(data[:-1]) # throw out trailing zero
+                else:
+                    self.get_logger().error(f"Raw data too short: {data}")
+                    return
             except cobs.DecodeError:
-                self.get_logger().error("Failed to decode COBS data")
+                self.get_logger().error("Failed to decode COBS data:")
+                self.get_logger().error(f"{data}")
                 return
 
             # check length
@@ -111,8 +121,9 @@ class JointAngleSender(Node):
                 return
 
             # unpack voltage
-            voltage, = struct.unpack('<H', decoded_data[0:2])
-            self.get_logger().info(f"Received voltage: {voltage} mV")
+            raw_voltage, = struct.unpack('<H', decoded_data[0:2])
+            voltage = raw_voltage * 3
+            self.get_logger().info(f"Servo voltage: {voltage} mV")
 
             # TODO: broadcast voltage to a ROS2 topic
     
